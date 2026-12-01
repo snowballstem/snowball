@@ -85,6 +85,10 @@ jobs:
         - name: Pascal
           FPC: fpc
           apt_packages: 'fpc'
+        - name: PHP 8.6
+          PHP: php
+          apt_extra_repo: https://packages.sury.org/php/
+          apt_packages: 'php8.6-cli php8.6-mbstring'
         - name: PHP 8.5
           PHP: php
           os: 'ubuntu-26.04'
