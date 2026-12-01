@@ -65,8 +65,8 @@ jobs:
           apt_packages: 'golang-1.13'
           GO: go
         - name: go_new
-          os: 'ubuntu-24.04'
-          apt_packages: 'golang-1.22'
+          os: 'ubuntu-26.04'
+          apt_packages: 'golang-1.27'
           GO: go
         - name: javascript_node
           JSRUN: node
