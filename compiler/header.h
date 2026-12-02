@@ -7,7 +7,7 @@
 # include <stdbool.h>
 #endif
 
-#define SNOWBALL_VERSION "3.2.0"
+#define SNOWBALL_VERSION "3.2.1"
 
 typedef unsigned char byte;
 typedef unsigned short symbol;

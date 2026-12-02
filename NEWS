@@ -1,3 +1,85 @@
+Snowball 3.2.1 (2026-12-02)
+===========================
+
+Generic code generation changes
+-------------------------------
+
+* Code quality:
+
+  - We now warn if `try` is applied to command which always signals `t`, since
+    doing so suggests a misunderstanding on the part of the programmer.  We
+    also now replace such a `try` with a `(`...`)` block in the parse tree,
+    which avoids generating code with an unused temporary variable.
+
+Ada
+---
+
+* Bug fixes:
+
+  - The generated code for `among` could have unclosed blocks in some cases
+    (but not any exercised by stemming algorithms we ship).
+
+* Code quality:
+
+  - Avoid setting Ada variable `A` when its value isn't used.
+
+C/C++
+-----
+
+* Bug fixes:
+
+  - Reset cursor after failed `among` gating function check when there is
+    an empty string case in the among.  This bug is specific to the new among
+    implementation for C/C++ which was merged in Snowball 3.2.0.  Patch from
+    Saša Janiška.  Fixes #310.
+
+  - The generated code for `among` could reference an undeclared `among_var`
+    variable.
+
+* Code quality:
+
+  - Avoid C/C++ compiler warnings about unused parameters in the code generated
+    for degenerate `externals` (e.g. `define stem as ()`).
+
+Go
+--
+
+* Documentation:
+
+  - Update go/README.md.
+
+Python
+------
+
+* Other changes:
+
+  - Add classifier for Python 3.15.
+
+  - Omit classifier for earlymodernenglish.
+
+  - CI now checks that all our trove classifiers are valid.  Patch from Dmitry
+    Shachnev.
+
+Rust
+----
+
+* Bug fixes:
+
+  - The generated code for `among` could reference an undeclared `among_var`
+    variable.
+
+Zig
+---
+
+* Bug fixes:
+
+  - Fix code generated for degenerate `externals` (e.g. `define stem as ()`).
+    These are valid Snowball, but resulted in errors from Zig due to
+    unused function parameters (which are an error in Zig).
+
+  - Avoid unused variable error in generated code.  Fixes #311, reported by
+    Saša Janiška.
+
 Snowball 3.2.0 (2026-10-17)
 ===========================
 
