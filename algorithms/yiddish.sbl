@@ -17,7 +17,7 @@ externals ( stem )
 
 integers ( p1 x )
 
-groupings ( vowel niked alefBeys consonant )
+groupings ( vowel alefBeys consonant )
 
 stringescapes {}
 
