@@ -87,45 +87,59 @@ static const char * name_of_type(int code) {
     exit(1);
 }
 
-static void count_error(struct analyser * a) {
-    struct tokeniser * t = a->tokeniser;
+static void count_error(struct tokeniser * t) {
     if (t->error_count >= 20) { fprintf(stderr, "... etc\n"); exit(1); }
     t->error_count++;
 }
 
-static void report_error_location_line(struct analyser * a, int line) {
-    struct tokeniser * t = a->tokeniser;
-    count_error(a);
+static void report_diagnostic_location_line(struct tokeniser * t, int line) {
     fprintf(stderr, "%s:%d: ", t->file, line);
 }
 
-static void report_error_location(struct analyser * a) {
-    struct tokeniser * t = a->tokeniser;
-    report_error_location_line(a, t->line_number);
+void report_error_location_line(struct tokeniser * t, int line) {
+    report_diagnostic_location_line(t, line);
+    count_error(t);
+    fprintf(stderr, "error: ");
 }
 
-static void report_error_after(struct analyser * a) {
-    struct tokeniser * t = a->tokeniser;
+void report_warning_location_line(struct tokeniser * t, int line) {
+    report_diagnostic_location_line(t, line);
+    if (t->warnings_as_errors) {
+        count_error(t);
+        fprintf(stderr, "error: ");
+    } else {
+        fprintf(stderr, "warning: ");
+    }
+}
+
+void report_error_location(struct tokeniser * t) {
+    report_error_location_line(t, t->line_number);
+}
+
+void report_warning_location(struct tokeniser * t) {
+    report_warning_location_line(t, t->line_number);
+}
+
+static void report_error_after(struct tokeniser * t) {
     if (t->previous_token > 0)
         fprintf(stderr, " after %s", name_of_token(t->previous_token));
 }
 
-static void omission_error(struct analyser * a, int n) {
-    report_error_location(a);
+static void omission_error(struct tokeniser * t, int n) {
+    report_error_location(t);
     fprintf(stderr, "%s omitted", name_of_token(n));
-    report_error_after(a);
+    report_error_after(t);
     putc('\n', stderr);
 }
 
-static void unexpected_token_error(struct analyser * a,
+static void unexpected_token_error(struct tokeniser * t,
                                    const char * context) {
-    struct tokeniser * t = a->tokeniser;
     if (t->token_reported_as_unexpected) {
         // Avoid duplicate errors if this token was already reported as
         // unexpected and then held.
         return;
     }
-    report_error_location(a);
+    report_error_location(t);
     t->token_reported_as_unexpected = true;
     fprintf(stderr, "unexpected %s", name_of_token(t->token));
     if (t->token == c_number) fprintf(stderr, " %d", t->number);
@@ -135,7 +149,7 @@ static void unexpected_token_error(struct analyser * a,
     if (context) {
         fprintf(stderr, " in %s", context);
     }
-    report_error_after(a);
+    report_error_after(t);
     putc('\n', stderr);
     // If the token is `)` then always hold it as the actual problem is almost
     // certainly another token missing before it.
@@ -143,15 +157,13 @@ static void unexpected_token_error(struct analyser * a,
 }
 
 static void substring_without_among_error(struct analyser * a) {
-    count_error(a);
-    fprintf(stderr, "%s:%d: 'substring' with no matching 'among'\n",
-            a->tokeniser->file, a->substring->line_number);
+    report_error_location_line(a->tokeniser, a->substring->line_number);
+    fprintf(stderr, "'substring' with no matching 'among'\n");
 }
 
-static int check_token(struct analyser * a, int code) {
-    struct tokeniser * t = a->tokeniser;
+static int check_token(struct tokeniser * t, int code) {
     if (t->token != code) {
-        omission_error(a, code);
+        omission_error(t, code);
         hold_token(t);
         return false;
     }
@@ -173,10 +185,9 @@ static void hold_token_if_toplevel(struct tokeniser * t) {
     }
 }
 
-static int get_token(struct analyser * a, int code) {
-    struct tokeniser * t = a->tokeniser;
+static int get_token(struct tokeniser * t, int code) {
     read_token(t);
-    return check_token(a, code);
+    return check_token(t, code);
 }
 
 static struct name * look_for_name(struct analyser * a) {
@@ -195,18 +206,18 @@ static struct name * look_for_name(struct analyser * a) {
 static struct name * find_name(struct analyser * a) {
     struct name * p = look_for_name(a);
     if (p == NULL) {
-        report_error_location(a);
+        report_error_location(a->tokeniser);
         byte * s = a->tokeniser->s;
         fprintf(stderr, "'%.*s' undeclared\n", SIZE(s), s);
     }
     return p;
 }
 
-static void check_routine_mode(struct analyser * a, struct name * p, int mode) {
+static void check_routine_mode(struct tokeniser * t, struct name * p, int mode) {
     if (p->mode == m_unknown) {
         p->mode = mode;
     } else if (p->mode != mode) {
-        report_error_location(a);
+        report_error_location(t);
         fprintf(stderr, "%s '%.*s' mis-used in %s mode\n",
                 name_of_type(p->type),
                 SIZE(p->s), p->s,
@@ -214,10 +225,10 @@ static void check_routine_mode(struct analyser * a, struct name * p, int mode) {
     }
 }
 
-static int check_name_type(struct analyser * a, struct name * p, int type) {
+static int check_name_type(struct tokeniser * t, struct name * p, int type) {
     if (p->type == type) return true;
     if (type == t_routine && p->type == t_external) return true;
-    report_error_location(a);
+    report_error_location(t);
     fprintf(stderr, "'%.*s' not of type %s\n",
             SIZE(p->s), p->s,
             type == t_routine ? "routine or external" : name_of_type(type));
@@ -226,7 +237,7 @@ static int check_name_type(struct analyser * a, struct name * p, int type) {
 
 static void read_names(struct analyser * a, int type) {
     struct tokeniser * t = a->tokeniser;
-    if (!get_token(a, c_bra)) return;
+    if (!get_token(t, c_bra)) return;
     while (true) {
         int token = read_token(t);
         switch (token) {
@@ -254,7 +265,7 @@ handle_as_name:
                     disable_token(t, token);
                 }
                 if (look_for_name(a) != NULL) {
-                    report_error_location(a);
+                    report_error_location(t);
                     fprintf(stderr, "'%.*s' re-declared\n", SIZE(t->s), t->s);
                 } else {
                     NEW(name, p);
@@ -294,7 +305,7 @@ done_case_check:
                 }
                 break;
             default:
-                check_token(a, c_ket);
+                check_token(t, c_ket);
                 return;
         }
     }
@@ -330,7 +341,7 @@ static int read_AE_test(struct analyser * a) {
             push_token(t, c_minus);
             return c_lt;
         default:
-            unexpected_token_error(a, "integer test expression");
+            unexpected_token_error(t, "integer test expression");
             hold_token(t);
             return c_eq;
     }
@@ -354,7 +365,7 @@ static void mark_used_in(struct analyser * a, struct name * q, struct node * p) 
 static void name_to_node(struct analyser * a, struct node * p, int type) {
     struct name * q = find_name(a);
     if (q) {
-        check_name_type(a, q, type);
+        check_name_type(a->tokeniser, q, type);
         mark_used_in(a, q, p);
     }
     p->name = q;
@@ -390,7 +401,7 @@ static struct node * read_AE(struct analyser * a, struct name * assigned_to, int
         }
         case c_bra:
             p = read_AE(a, assigned_to, 0);
-            get_token(a, c_ket);
+            get_token(t, c_ket);
             break;
         case c_name:
             p = new_node(a, c_name);
@@ -445,7 +456,7 @@ static struct node * read_AE(struct analyser * a, struct name * assigned_to, int
             break;
         }
         default:
-            unexpected_token_error(a, "integer expression");
+            unexpected_token_error(t, "integer expression");
             hold_token(t);
             return NULL;
     }
@@ -560,7 +571,7 @@ static struct node * read_AE(struct analyser * a, struct name * assigned_to, int
                     }
                     // p / 0 is an error!
                     if (r->type == c_number && r->number == 0) {
-                        report_error_location_line(a, op_line);
+                        report_error_location_line(t, op_line);
                         fprintf(stderr, "Division by zero\n");
                     }
                     break;
@@ -659,7 +670,7 @@ static struct node * read_C_list(struct analyser * a) {
     while (true) {
         int token = read_token(t);
         if (token == c_ket) return p;
-        if (token < 0) { omission_error(a, c_ket); return p; }
+        if (token < 0) { omission_error(t, c_ket); return p; }
         hold_token(t);
 
         struct node * q = read_C(a);
@@ -687,11 +698,12 @@ static struct node * new_string_command(struct analyser * a, int token) {
     } else if (str_token == c_name) {
         name_to_node(a, p, t_string);
     } else {
-        report_error_location(a);
+        struct tokeniser * t = a->tokeniser;
+        report_error_location(t);
         fprintf(stderr, "string omitted");
-        report_error_after(a);
+        report_error_after(t);
         putc('\n', stderr);
-        hold_token(a->tokeniser);
+        hold_token(t);
     }
     return p;
 }
@@ -776,10 +788,10 @@ static struct node * make_among(struct analyser * a, struct node * p,
     x->shortest_size = INT_MAX;
 
     if (q->type == c_bra) {
+        report_warning_location_line(a->tokeniser, q->line_number);
         fprintf(stderr,
-                "%s:%d: warning: among starter is a legacy feature - put "
-                "starter code between `substring` and `among` instead\n",
-                a->tokeniser->file, q->line_number);
+                "among starter is a legacy feature - put starter code "
+                "between `substring` and `among` instead\n");
         starter = q;
         p->left = q = q->right;
     }
@@ -799,7 +811,7 @@ static struct node * make_among(struct analyser * a, struct node * p,
                 struct name * function = q->left->name;
                 w1->function = function;
                 ++function->uses_in_among;
-                check_routine_mode(a, function, direction);
+                check_routine_mode(a->tokeniser, function, direction);
                 if (function->among_index == 0) {
                     function->among_index = ++x->unique_function_count;
                 }
@@ -916,14 +928,12 @@ static struct node * make_among(struct analyser * a, struct node * p,
     for (w0 = v; w0 < w1 - 1; w0++)
         if (w0->size == (w0 + 1)->size &&
             memcmp(w0->b, (w0 + 1)->b, w0->size * sizeof(symbol)) == 0) {
-            count_error(a);
-            fprintf(stderr, "%s:%d: among(...) has repeated string '",
-                    a->tokeniser->file, (w0 + 1)->line_number);
+            report_error_location_line(a->tokeniser, (w0 + 1)->line_number);
+            fprintf(stderr, "among(...) has repeated string '");
             report_b(stderr, (w0 + 1)->b);
             fprintf(stderr, "'\n");
-            count_error(a);
-            fprintf(stderr, "%s:%d: previously seen here\n",
-                    a->tokeniser->file, w0->line_number);
+            report_diagnostic_location_line(a->tokeniser, w0->line_number);
+            fprintf(stderr, "info: previously seen here\n");
         }
 
     x->literalstring_count = literalstring_count;
@@ -966,8 +976,9 @@ static struct node * make_among(struct analyser * a, struct node * p,
                 // becomes:
                 //
                 // ... (C)
-                fprintf(stderr, "%s:%d: warning: `among` with only empty string always matches\n",
-                        a->tokeniser->file, p->line_number);
+                report_warning_location_line(a->tokeniser, p->line_number);
+                fprintf(stderr,
+                        "`among` with only empty string always matches\n");
                 substring->type = c_true;
             } else {
                 substring->type = c_literalstring;
@@ -998,8 +1009,9 @@ static struct node * make_among(struct analyser * a, struct node * p,
                 p = v[0].action;
                 assert(p->type == c_bra);
                 if (SIZE(v[0].b) == 0) {
-                    fprintf(stderr, "%s:%d: warning: `among` with only empty string always matches\n",
-                            a->tokeniser->file, p->line_number);
+                    report_warning_location_line(a->tokeniser, p->line_number);
+                    fprintf(stderr,
+                            "`among` with only empty string always matches\n");
                 } else {
                     // Insert a c_literalstring node at the start of (C)
                     struct node * literalstring = new_node(a, c_literalstring);
@@ -1014,8 +1026,9 @@ static struct node * make_among(struct analyser * a, struct node * p,
                 //
                 // S
                 if (SIZE(v[0].b) == 0) {
-                    fprintf(stderr, "%s:%d: warning: `among` with only empty string always matches\n",
-                            a->tokeniser->file, p->line_number);
+                    report_warning_location_line(a->tokeniser, p->line_number);
+                    fprintf(stderr,
+                            "`among` with only empty string always matches\n");
                     p->type = c_true;
                 } else {
                     p->type = c_literalstring;
@@ -1064,7 +1077,7 @@ static struct node * read_among(struct analyser * a) {
 
     a->substring = NULL;
     int literalstring_count = 0;
-    if (!get_token(a, c_bra)) return p;
+    if (!get_token(t, c_bra)) return p;
     while (true) {
         struct node * q;
         int token = read_token(t);
@@ -1082,7 +1095,7 @@ static struct node * read_among(struct analyser * a) {
                 break;
             case c_bra:
                 if (previous_token == c_bra) {
-                    report_error_location(a);
+                    report_error_location(t);
                     fprintf(stderr, "two adjacent bracketed expressions in among(...)\n");
                 }
                 q = read_C_list(a);
@@ -1094,12 +1107,12 @@ static struct node * read_among(struct analyser * a) {
                 }
                 break;
             default:
-                unexpected_token_error(a, "among(...)");
+                unexpected_token_error(t, "among(...)");
                 previous_token = token;
                 continue;
             case c_ket:
                 if (literalstring_count == 0) {
-                    report_error_location(a);
+                    report_error_location(t);
                     fprintf(stderr, "empty among(...)\n");
                 }
                 if (t->error_count == 0) {
@@ -1125,7 +1138,7 @@ static struct node * read_substring(struct analyser * a) {
 static void check_modifyable(struct analyser * a) {
     if (!a->modifyable) {
         struct tokeniser * t = a->tokeniser;
-        report_error_location(a);
+        report_error_location(t);
         fprintf(stderr, "%s not allowed inside reverse(...)\n",
                 name_of_token(t->token));
     }
@@ -1209,7 +1222,7 @@ static struct node * read_C(struct analyser * a) {
         case c_backwards: {
             int mode = a->mode;
             if (a->mode == m_backward) {
-                report_error_location(a);
+                report_error_location(t);
                 fprintf(stderr, "'backwards' used when already in this mode\n");
             }
             a->mode = m_backward;
@@ -1338,9 +1351,10 @@ static struct node * read_C(struct analyser * a) {
                     if (token == c_loop) {
                         // `loop N C`, where N <= 0 is a no-op.
                         if (n->AE->fixed_constant) {
+                            report_warning_location_line(t, n->AE->line_number);
                             fprintf(stderr,
-                                    "%s:%d: warning: `loop %d C` is a no-op\n",
-                                    t->file, n->AE->line_number, n->AE->number);
+                                    "`loop %d C` is a no-op\n",
+                                    n->AE->number);
                         }
                         n->AE = NULL;
                         n->left = NULL;
@@ -1348,9 +1362,10 @@ static struct node * read_C(struct analyser * a) {
                     } else {
                         // `atleast N C` where N <= 0 -> `repeat C`.
                         if (n->AE->fixed_constant) {
+                            report_warning_location_line(t, n->AE->line_number);
                             fprintf(stderr,
-                                    "%s:%d: warning: atleast %d C is just repeat C\n",
-                                    t->file, n->AE->line_number, n->AE->number);
+                                    "atleast %d C is just repeat C\n",
+                                    n->AE->number);
                         }
                         n->AE = NULL;
                         n->type = c_repeat;
@@ -1359,9 +1374,8 @@ static struct node * read_C(struct analyser * a) {
                     if (token == c_loop) {
                         // `loop 1 C` -> `C`.
                         if (n->AE->fixed_constant) {
-                            fprintf(stderr,
-                                    "%s:%d: warning: loop 1 C is just C\n",
-                                    t->file, n->AE->line_number);
+                            report_warning_location_line(t, n->AE->line_number);
+                            fprintf(stderr, "loop 1 C is just C\n");
                         }
                         n = n->left;
                     }
@@ -1372,7 +1386,7 @@ static struct node * read_C(struct analyser * a) {
         case c_setmark: {
             struct node * n = new_node(a, c_assign);
             n->AE = new_node(a, c_cursor);
-            if (get_token(a, c_name)) {
+            if (get_token(t, c_name)) {
                 name_to_node(a, n, t_integer);
                 if (n->name) n->name->initialised = true;
             }
@@ -1382,9 +1396,8 @@ static struct node * read_C(struct analyser * a) {
             struct node * n = new_node(a, c_eq);
             struct node * AE = read_AE(a, NULL, 0);
             if (AE->type == c_cursor) {
-                fprintf(stderr,
-                        "%s:%d: warning: `atmark cursor` is always true\n",
-                        t->file, n->line_number);
+                report_warning_location_line(t, n->line_number);
+                fprintf(stderr, "`atmark cursor` is always true\n");
                 n->type = c_true;
             } else {
                 n->left = new_node_at_line(a, c_cursor, n->line_number);
@@ -1396,9 +1409,8 @@ static struct node * read_C(struct analyser * a) {
             struct node * n = new_node(a, token);
             struct node * AE = read_AE(a, NULL, 0);
             if (AE->type == c_cursor) {
-                fprintf(stderr,
-                        "%s:%d: warning: `tomark cursor` is a no-op\n",
-                        t->file, n->line_number);
+                report_warning_location_line(t, n->line_number);
+                fprintf(stderr, "`tomark cursor` is a no-op\n");
                 n->type = c_true;
             } else {
                 n->AE = AE;
@@ -1416,18 +1428,18 @@ static struct node * read_C(struct analyser * a) {
                     n->type = c_next;
                 } else if (n->AE->number == 0) {
                     if (n->AE->fixed_constant) {
-                        fprintf(stderr,
-                                "%s:%d: warning: `hop 0` is a no-op\n",
-                                t->file, n->AE->line_number);
+                        report_warning_location_line(t, n->AE->line_number);
+                        fprintf(stderr, "`hop 0` is a no-op\n");
                     }
                     n->AE = NULL;
                     n->type = c_true;
                 } else if (n->AE->number < 0) {
+                    report_warning_location_line(t, n->AE->line_number);
                     fprintf(stderr,
-                            "%s:%d: warning: hop %d now signals f (as was "
-                            "always documented) rather than moving the cursor "
-                            "in the opposite direction\n",
-                            t->file, n->AE->line_number, n->AE->number);
+                            "hop %d now signals f (as was always documented) "
+                            "rather than moving the cursor in the opposite "
+                            "direction\n",
+                            n->AE->number);
                     n->AE = NULL;
                     n->type = c_false;
                 }
@@ -1465,16 +1477,16 @@ static struct node * read_C(struct analyser * a) {
         case c_assignto:
         case c_sliceto: {
             struct node * n = new_node(a, token);
-            if (get_token(a, c_name)) {
+            if (get_token(t, c_name)) {
                 name_to_node(a, n, t_string);
                 if (n->name) n->name->initialised = true;
             }
             if (token == c_assignto) {
+                report_warning_location_line(t, n->line_number);
                 fprintf(stderr,
-                        "%s:%d: warning: Use of `=>` is not recommended, "
-                        "see https://snowballstem.org/compiler/snowman.html "
-                        "section 13.3 for details\n",
-                        t->file, n->line_number);
+                        "Use of `=>` is not recommended, see "
+                        "https://snowballstem.org/compiler/snowman.html "
+                        "section 13.3 for details\n");
             }
             return n;
         }
@@ -1492,9 +1504,10 @@ static struct node * read_C(struct analyser * a) {
                 switch (token) {
                   case c_insert:
                   case c_attach:
+                    report_warning_location_line(t, n->line_number);
                     fprintf(stderr,
-                            "%s:%d: warning: `%s ''` is a no-op\n",
-                            t->file, n->line_number, name_of_token(token));
+                            "`%s ''` is a no-op\n",
+                            name_of_token(token));
                     n->type = c_true;
                     n->literalstring = NULL;
                     break;
@@ -1505,12 +1518,11 @@ static struct node * read_C(struct analyser * a) {
         case c_setlimit: {
             struct node * n = new_node(a, token);
             n->left = read_C(a);
-            get_token(a, c_for);
+            get_token(t, c_for);
             n->aux = read_C(a);
             if (n->left->type == c_tomark && n->left->AE->type == c_limit) {
-                fprintf(stderr,
-                        "%s:%d: warning: `setlimit tomark limit` is a no-op\n",
-                        t->file, n->line_number);
+                report_warning_location_line(t, n->line_number);
+                fprintf(stderr, "`setlimit tomark limit` is a no-op\n");
                 return n->aux;
             }
             return n;
@@ -1518,7 +1530,7 @@ static struct node * read_C(struct analyser * a) {
         case c_set:
         case c_unset: {
             struct node * n = new_node(a, token);
-            if (get_token(a, c_name)) {
+            if (get_token(t, c_name)) {
                 name_to_node(a, n, t_boolean);
                 if (n->name) n->name->initialised = true;
             }
@@ -1538,7 +1550,7 @@ static struct node * read_C(struct analyser * a) {
                         // Assume `==` was meant to try to avoid an error avalanche.
                         token = c_eq;
 report_assumed_rel_op_error:
-                        report_error_location(a);
+                        report_error_location(t);
                         fprintf(stderr, "Expected relational operator, got '%s' (did you mean '%s'?)\n",
                                 name_of_token(t->token), name_of_token(token));
                         goto handle_rel_op;
@@ -1557,7 +1569,7 @@ report_assumed_rel_op_error:
                     case c_plusassign:
                         // Give a better error if any other assignment operator
                         // is used in this context.
-                        report_error_location(a);
+                        report_error_location(t);
                         fprintf(stderr, "Expected relational operator, got '%s'\n",
                                 name_of_token(token));
                         // Assume `==` was meant to try to avoid an error avalanche.
@@ -1620,21 +1632,21 @@ handle_rel_op: ;
                             n->AE = rhs;
                             normalise_comparison(n);
                         }
-                        get_token(a, c_ket);
+                        get_token(t, c_ket);
                         break;
                     }
                     default:
-                        unexpected_token_error(a, "integer test expression");
+                        unexpected_token_error(t, "integer test expression");
                         hold_token(t);
                         (void)read_AE(a, NULL, 0);
-                        get_token(a, c_ket);
+                        get_token(t, c_ket);
                         break;
                 }
                 return n;
             }
 
             if (t->token != c_name) {
-                unexpected_token_error(a, "integer test expression");
+                unexpected_token_error(t, "integer test expression");
                 hold_token(t);
                 return new_node_at_line(a, c_dollar, dollar_line);
             }
@@ -1667,7 +1679,7 @@ handle_rel_op: ;
                  *
                  * For an unknown name, we'll already have reported an error.
                  */
-                report_error_location(a);
+                report_error_location(t);
                 fprintf(stderr, "'%.*s' not of type integer or string\n",
                         SIZE(q->s), q->s);
                 q = NULL;
@@ -1722,7 +1734,7 @@ handle_rel_op: ;
                             p->AE = NULL;
                         } else if (p->AE->number == 0) {
                             if (p->type == c_divideassign) {
-                                report_error_location_line(a, p->line_number);
+                                report_error_location_line(t, p->line_number);
                                 fprintf(stderr, "Division by zero\n");
                                 // Set the largest possible value.
                                 p->type = c_maxint;
@@ -1748,9 +1760,8 @@ handle_rel_op: ;
             if (p->type == c_assign && q) {
                 if (ae_uses_name(p->AE, q)) {
                     if (p->AE->type == c_name) {
-                        fprintf(stderr,
-                                "%s:%d: warning: `$",
-                                t->file, p->line_number);
+                        report_warning_location_line(t, p->line_number);
+                        fprintf(stderr, "`$");
                         report_s(stderr, p->AE->name->s);
                         fprintf(stderr, " = ");
                         report_s(stderr, p->AE->name->s);
@@ -1778,7 +1789,7 @@ handle_rel_op: ;
                         q->value_used = true;
                         break;
                     case t_integer:
-                        report_error_location(a);
+                        report_error_location(t);
                         fprintf(stderr, "integer name '%.*s' misplaced\n",
                                 SIZE(t->s), t->s);
                         break;
@@ -1788,7 +1799,7 @@ handle_rel_op: ;
                     case t_routine:
                     case t_external:
                         p->type = c_call;
-                        check_routine_mode(a, q, a->mode);
+                        check_routine_mode(t, q, a->mode);
                         break;
                     case t_grouping:
                         p->type = c_grouping;
@@ -1802,7 +1813,7 @@ handle_rel_op: ;
             struct node * p = new_node(a, token);
             read_token(t);
             if (t->token == c_minus) read_token(t);
-            if (!check_token(a, c_name)) {
+            if (!check_token(t, c_name)) {
                 return p;
             }
             name_to_node(a, p, t_grouping);
@@ -1811,9 +1822,8 @@ handle_rel_op: ;
         case c_literalstring: {
             struct node * p = read_literalstring(a);
             if (SIZE(p->literalstring) == 0) {
-                fprintf(stderr,
-                        "%s:%d: warning: empty literal string is a no-op\n",
-                        t->file, p->line_number);
+                report_warning_location_line(t, p->line_number);
+                fprintf(stderr, "empty literal string is a no-op\n");
                 p->type = c_true;
                 p->literalstring = NULL;
             }
@@ -1822,7 +1832,7 @@ handle_rel_op: ;
         case c_among: return read_among(a);
         case c_substring: return read_substring(a);
         default:
-            unexpected_token_error(a, 0);
+            unexpected_token_error(t, 0);
             return NULL;
     }
 }
@@ -1904,7 +1914,7 @@ static void read_define_grouping(struct analyser * a, struct name * q) {
         a->groupings_end = p;
         if (q) {
             if (q->grouping != NULL) {
-                report_error_location(a);
+                report_error_location(t);
                 fprintf(stderr, "'%.*s' redefined\n", SIZE(t->s), t->s);
                 q->grouping->name = NULL;
             }
@@ -1920,15 +1930,15 @@ static void read_define_grouping(struct analyser * a, struct name * q) {
                     if (!r) break;
 
                     if (r == q) {
-                        count_error(a);
-                        fprintf(stderr, "%s:%d: %.*s defined in terms of itself\n",
-                                t->file, t->line_number, SIZE(r->s), r->s);
+                        report_error_location(t);
+                        fprintf(stderr, "%.*s defined in terms of itself\n",
+                                SIZE(r->s), r->s);
                         check_nonempty = false;
                     } else if (!r->grouping) {
-                        if (check_name_type(a, r, t_grouping)) {
-                            count_error(a);
-                            fprintf(stderr, "%s:%d: %.*s undefined\n",
-                                    t->file, t->line_number, SIZE(r->s), r->s);
+                        if (check_name_type(t, r, t_grouping)) {
+                            report_error_location(t);
+                            fprintf(stderr, "%.*s undefined\n",
+                                    SIZE(r->s), r->s);
                         }
                         check_nonempty = false;
                     } else {
@@ -1948,9 +1958,8 @@ static void read_define_grouping(struct analyser * a, struct name * q) {
                             symbol ch_j;
                             int width_j = next_symbol(t->b + j, &ch_j, utf8);
                             if (ch_i == ch_j) {
-                                fprintf(stderr, "%s:%d: warning: Duplicate "
-                                                "character in grouping: ",
-                                        t->file, t->line_number);
+                                report_warning_location(t);
+                                fprintf(stderr, "Duplicate character in grouping: ");
                                 if (ch_i >= 32 && ch_i < 127) {
                                     fprintf(stderr, "'%c'\n", ch_i);
                                 } else {
@@ -1965,7 +1974,7 @@ static void read_define_grouping(struct analyser * a, struct name * q) {
                     break;
                 }
                 default:
-                    unexpected_token_error(a, "grouping definition");
+                    unexpected_token_error(t, "grouping definition");
                     hold_token_if_toplevel(t);
                     // Don't report an error for an empty grouping as well.
                     (void)finalise_grouping(p);
@@ -1975,7 +1984,7 @@ static void read_define_grouping(struct analyser * a, struct name * q) {
         } while (style == c_plus || style == c_minus);
         if (!finalise_grouping(p)) {
             if (check_nonempty) {
-                report_error_location_line(a, p->line_number);
+                report_error_location_line(t, p->line_number);
                 fprintf(stderr, "empty grouping\n");
             }
         }
@@ -1988,13 +1997,13 @@ static void read_define_routine(struct analyser * a, struct name * q) {
     a->current_routine = q;
     if (q) {
         if (q->definition != NULL) {
-            report_error_location(a);
+            report_error_location(a->tokeniser);
             fprintf(stderr, "'%.*s' redefined\n", SIZE(q->s), q->s);
         }
         if (q->mode == m_unknown) {
             q->mode = a->mode;
         } else if (q->mode != a->mode) {
-            report_error_location(a);
+            report_error_location(a->tokeniser);
             fprintf(stderr, "'%.*s' declared as %s mode; used as %s mode",
                     SIZE(q->s), q->s,
                     name_of_mode(a->mode), name_of_mode(q->mode));
@@ -2003,7 +2012,7 @@ static void read_define_routine(struct analyser * a, struct name * q) {
     p->name = q;
     if (a->program == NULL) a->program = p; else a->program_end->right = p;
     a->program_end = p;
-    get_token(a, c_as);
+    get_token(a->tokeniser, c_as);
     p->left = read_C(a);
     if (q) q->definition = p;
 
@@ -2015,7 +2024,7 @@ static void read_define_routine(struct analyser * a, struct name * q) {
 }
 
 static void read_define(struct analyser * a) {
-    if (!get_token(a, c_name)) return;
+    if (!get_token(a->tokeniser, c_name)) return;
 
     struct name * q = find_name(a);
     int type;
@@ -2025,7 +2034,7 @@ static void read_define(struct analyser * a) {
             // If integer, boolean, or string name then generate error and
             // parse based on the next token.
             type = (peek_token(a->tokeniser) == c_as) ? t_routine : t_grouping;
-            check_name_type(a, q, type);
+            check_name_type(a->tokeniser, q, type);
         }
     } else {
         /* No declaration so sniff next token - if it is a string or name
@@ -2053,7 +2062,7 @@ static void read_define(struct analyser * a) {
 static void read_backwardmode(struct analyser * a) {
     int mode = a->mode;
     a->mode = m_backward;
-    if (get_token(a, c_bra)) {
+    if (get_token(a->tokeniser, c_bra)) {
         read_program_(a, c_ket);
     }
     a->mode = mode;
@@ -2074,11 +2083,11 @@ static void read_program_(struct analyser * a, int terminator) {
             case c_backwardmode:read_backwardmode(a); break;
             default:
                 if (token == terminator) return;
-                unexpected_token_error(a, 0);
+                unexpected_token_error(t, 0);
                 break;
             case -1:
                 if (terminator != -1)
-                    omission_error(a, terminator);
+                    omission_error(t, terminator);
                 return;
         }
     }
@@ -2461,8 +2470,8 @@ static int check_possible_signals(struct analyser * a, struct node * p) {
         case c_try: {
             int possible_signals = p->left->possible_signals;
             if (possible_signals == 1) {
-                fprintf(stderr, "%s:%d: warning: body of 'try' always signals 't'\n",
-                        a->tokeniser->file, p->line_number);
+                report_warning_location_line(a->tokeniser, p->line_number);
+                fprintf(stderr, "body of 'try' always signals 't'\n");
                 p->type = c_bra;
             }
             /* Always gives signal t. */
@@ -2471,15 +2480,15 @@ static int check_possible_signals(struct analyser * a, struct node * p) {
         case c_repeat: {
             int possible_signals = p->left->possible_signals;
             if (possible_signals == 1) {
-                fprintf(stderr, "%s:%d: warning: infinite loop: body of 'repeat' always signals 't'\n",
-                        a->tokeniser->file, p->line_number);
+                report_warning_location_line(a->tokeniser, p->line_number);
+                fprintf(stderr, "infinite loop: body of 'repeat' always signals 't'\n");
                 // Any code after this is unreachable.
                 // FIXME: This only prunes the rest of this command list - we
                 // want to prune anything that's only reachable from here.
                 p->right = NULL;
             } else if (possible_signals == 0) {
-                fprintf(stderr, "%s:%d: warning: body of 'repeat' always signals 'f'\n",
-                        a->tokeniser->file, p->line_number);
+                report_warning_location_line(a->tokeniser, p->line_number);
+                fprintf(stderr, "body of 'repeat' always signals 'f'\n");
                 p->type = c_do;
             }
             /* Always gives signal t. */
@@ -2493,14 +2502,14 @@ static int check_possible_signals(struct analyser * a, struct node * p) {
                 return res;
             }
             if (res == 0) {
-                fprintf(stderr, "%s:%d: warning: 'not' applied to command which always signals f\n",
-                        a->tokeniser->file, p->line_number);
+                report_warning_location_line(a->tokeniser, p->line_number);
+                fprintf(stderr, "'not' applied to command which always signals f\n");
                 // Handling the failure will restore the cursor, so equivalent to `do`.
                 p->type = c_do;
                 return 1;
             }
-            fprintf(stderr, "%s:%d: warning: 'not' applied to command which always signals t\n",
-                    a->tokeniser->file, p->line_number);
+            report_warning_location_line(a->tokeniser, p->line_number);
+            fprintf(stderr, "'not' applied to command which always signals t\n");
             // This `not` is equivalent to `fail`.
             p->type = c_fail;
             return 0;
@@ -2528,8 +2537,8 @@ static int check_possible_signals(struct analyser * a, struct node * p) {
                     // signals f.
                     if (q->right) {
                         if (q->right->type != c_functionend) {
-                            fprintf(stderr, "%s:%d: warning: command always signals f here so rest of %s is unreachable\n",
-                                    a->tokeniser->file, q->line_number,
+                            report_warning_location_line(a->tokeniser, q->line_number);
+                            fprintf(stderr, "command always signals f here so rest of %s is unreachable\n",
                                     (p->type == c_and ? "'and'" : "command list"));
                         }
                         q->right = NULL;
@@ -2551,15 +2560,15 @@ static int check_possible_signals(struct analyser * a, struct node * p) {
         case c_atleast: {
             int possible_signals = p->left->possible_signals;
             if (possible_signals == 1) {
-                fprintf(stderr, "%s:%d: warning: infinite loop: body of 'atleast' always signals 't'\n",
-                        a->tokeniser->file, p->line_number);
+                report_warning_location_line(a->tokeniser, p->line_number);
+                fprintf(stderr, "infinite loop: body of 'atleast' always signals 't'\n");
                 // Any code after this is unreachable.
                 // FIXME: This only prunes the rest of this command list - we
                 // want to prune anything that's only reachable from here.
                 p->right = NULL;
             } else if (possible_signals == 0) {
-                fprintf(stderr, "%s:%d: warning: body of 'atleast' always signals 'f'\n",
-                        a->tokeniser->file, p->line_number);
+                report_warning_location_line(a->tokeniser, p->line_number);
+                fprintf(stderr, "body of 'atleast' always signals 'f'\n");
                 p->type = c_bra;
                 p->AE = NULL;
             }
@@ -2648,9 +2657,8 @@ static int check_possible_signals(struct analyser * a, struct node * p) {
                     // always signals t.
                     if (q->right) {
                         if (q->right->type != c_functionend) {
-                            fprintf(stderr, "%s:%d: warning: command always signals t here so rest of 'or' is unreachable\n",
-                                    a->tokeniser->file,
-                                    q->line_number);
+                            report_warning_location_line(a->tokeniser, q->line_number);
+                            fprintf(stderr, "command always signals t here so rest of 'or' is unreachable\n");
                         }
                         q->right = NULL;
                     }
@@ -2873,9 +2881,8 @@ extern void read_program(struct analyser * a, unsigned localise_mask) {
                 break;
         }
         if (error) {
-            count_error(a);
-            fprintf(stderr, "%s:%d: %s '%.*s' declared but not defined\n",
-                    a->tokeniser->file, q->used->line_number,
+            report_error_location_line(a->tokeniser, q->used->line_number);
+            fprintf(stderr, "%s '%.*s' declared but not defined\n",
                     name_of_type(q->type),
                     SIZE(q->s), q->s);
         }
@@ -2951,10 +2958,8 @@ extern void read_program(struct analyser * a, unsigned localise_mask) {
 
             if (inline_routine) {
 #if 0
-                fprintf(stderr, "%s:%d: info: Inlining %.*s\n",
-                        a->tokeniser->file,
-                        n->used->line_number,
-                        SIZE(n->s), n->s);
+                report_diagnostic_location_line(a->tokeniser, n->used->line_number);
+                fprintf(stderr, "info: Inlining %.*s\n", SIZE(n->s), n->s);
 #endif
                 bool remove = false;
                 for (struct name * r = a->names; r; r = r->next) {
@@ -3005,9 +3010,9 @@ extern void read_program(struct analyser * a, unsigned localise_mask) {
         name->recursive = recursion_check(p->left, name);
 #if 0
         if (name->recursive) {
+            report_diagnostic_location_line(a->tokeniser, name->definition->line_number);
             fprintf(stderr,
-                    "%s:%d: info: `%.*s` is recursive\n",
-                    a->tokeniser->file, name->definition->line_number,
+                    "info: `%.*s` is recursive\n",
                     SIZE(name->s), name->s);
         }
 #endif
@@ -3051,9 +3056,8 @@ extern void read_program(struct analyser * a, unsigned localise_mask) {
 
     for (struct name * q = a->names; q; q = q->next) {
         if (q->references == 0) {
-            fprintf(stderr, "%s:%d: warning: %s '%.*s' ",
-                    a->tokeniser->file,
-                    q->declaration_line_number,
+            report_warning_location_line(a->tokeniser, q->declaration_line_number);
+            fprintf(stderr, "%s '%.*s' ",
                     name_of_type(q->type),
                     SIZE(q->s), q->s);
             if (q->type == t_routine ||
@@ -3078,9 +3082,8 @@ extern void read_program(struct analyser * a, unsigned localise_mask) {
                 } else {
                     line_num = q->grouping->line_number;
                 }
-                fprintf(stderr, "%s:%d: warning: %s '%.*s' defined but not used\n",
-                        a->tokeniser->file,
-                        line_num,
+                report_warning_location_line(a->tokeniser, line_num);
+                fprintf(stderr, "%s '%.*s' defined but not used\n",
                         name_of_type(q->type),
                         SIZE(q->s), q->s);
                 continue;
@@ -3089,15 +3092,13 @@ extern void read_program(struct analyser * a, unsigned localise_mask) {
 
         if (q->type < t_routine) {
             if (!q->initialised) {
-                fprintf(stderr, "%s:%d: warning: %s '%.*s' is never initialised\n",
-                        a->tokeniser->file,
-                        q->declaration_line_number,
+                report_warning_location_line(a->tokeniser, q->declaration_line_number);
+                fprintf(stderr, "%s '%.*s' is never initialised\n",
                         name_of_type(q->type),
                         SIZE(q->s), q->s);
             } else if (!q->value_used) {
-                fprintf(stderr, "%s:%d: warning: %s '%.*s' is set but never used\n",
-                        a->tokeniser->file,
-                        q->declaration_line_number,
+                report_warning_location_line(a->tokeniser, q->declaration_line_number);
+                fprintf(stderr, "%s '%.*s' is set but never used\n",
                         name_of_type(q->type),
                         SIZE(q->s), q->s);
                 remove_dead_assignments(a->program, q);
@@ -3115,9 +3116,8 @@ extern void read_program(struct analyser * a, unsigned localise_mask) {
             // routine which is reachable (or will have been warned about as
             // unused by the check above).
             if (q->type == t_routine) {
-                fprintf(stderr, "%s:%d: warning: %s '%.*s' not reachable from any externals\n",
-                        a->tokeniser->file,
-                        q->definition->line_number,
+                report_warning_location_line(a->tokeniser, q->definition->line_number);
+                fprintf(stderr, "%s '%.*s' not reachable from any externals\n",
                         name_of_type(q->type),
                         SIZE(q->s), q->s);
                 remove_routine(a, q);
@@ -3308,17 +3308,17 @@ extern void read_program(struct analyser * a, unsigned localise_mask) {
             if (localise_mask & (1 << name->type)) {
                 struct node * func = name->local_to->definition;
                 if (name->local_to->recursive) {
+                    report_diagnostic_location_line(a->tokeniser, func->line_number);
                     fprintf(stderr,
-                            "%s:%d: info: Could not localise %s `%.*s` into recursive routine `%.*s`\n",
-                            a->tokeniser->file, func->line_number,
+                            "info: Could not localise %s `%.*s` into recursive routine `%.*s`\n",
                             name_of_type(name->type),
                             SIZE(name->s), name->s,
                             SIZE(func->name->s), func->name->s);
                     name->local_to = NULL;
                 } else if (!always_set_before_use(func->left, name)) {
+                    report_diagnostic_location_line(a->tokeniser, func->line_number);
                     fprintf(stderr,
-                            "%s:%d: info: Could not localise %s `%.*s` to routine `%.*s`\n",
-                            a->tokeniser->file, func->line_number,
+                            "info: Could not localise %s `%.*s` to routine `%.*s`\n",
                             name_of_type(name->type),
                             SIZE(name->s), name->s,
                             SIZE(func->name->s), func->name->s);

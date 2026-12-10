@@ -21,6 +21,8 @@ endif
 
 # `make SNOWBALL_FLAGS=-comments` to generate target language code with
 # comments indicating the corresponding lines in the .sbl source.
+#
+# `make SNOWBALL_FLAGS=-Werror` to turn warnings into errors.
 SNOWBALL_FLAGS ?=
 SNOWBALL_COMPILE := ./snowball $(SNOWBALL_FLAGS)
 

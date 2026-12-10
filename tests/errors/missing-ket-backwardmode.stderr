@@ -1,1 +1,1 @@
-errors/missing-ket-backwardmode.sbl:4: ) omitted after true
+errors/missing-ket-backwardmode.sbl:4: error: ) omitted after true

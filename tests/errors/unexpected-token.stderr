@@ -1,17 +1,17 @@
-errors/unexpected-token.sbl:4: unexpected + in grouping definition after name
-errors/unexpected-token.sbl:7: unexpected next in integer test expression after $
-errors/unexpected-token.sbl:8: unexpected number 0 in integer test expression after name
-errors/unexpected-token.sbl:9: unexpected hop in integer expression after =
-errors/unexpected-token.sbl:10: Expected relational operator, got '=' (did you mean '=='?)
-errors/unexpected-token.sbl:10: unexpected ) in integer expression after =
-errors/unexpected-token.sbl:11: unexpected backwardmode after )
-errors/unexpected-token.sbl:12: Expected relational operator, got '=' (did you mean '=='?)
-errors/unexpected-token.sbl:13: Expected relational operator, got '/=' (did you mean '!='?)
-errors/unexpected-token.sbl:14: Expected relational operator, got '=>' (did you mean '>='?)
-errors/unexpected-token.sbl:15: Expected relational operator, got '+='
-errors/unexpected-token.sbl:16: Expected relational operator, got '-='
-errors/unexpected-token.sbl:17: Expected relational operator, got '*='
-errors/unexpected-token.sbl:19: unexpected next after )
-errors/unexpected-token.sbl:22: 's1' not of type grouping
-errors/unexpected-token.sbl:23: 's2' not of type routine or external
-errors/unexpected-token.sbl:25: name omitted after define
+errors/unexpected-token.sbl:4: error: unexpected + in grouping definition after name
+errors/unexpected-token.sbl:7: error: unexpected next in integer test expression after $
+errors/unexpected-token.sbl:8: error: unexpected number 0 in integer test expression after name
+errors/unexpected-token.sbl:9: error: unexpected hop in integer expression after =
+errors/unexpected-token.sbl:10: error: Expected relational operator, got '=' (did you mean '=='?)
+errors/unexpected-token.sbl:10: error: unexpected ) in integer expression after =
+errors/unexpected-token.sbl:11: error: unexpected backwardmode after )
+errors/unexpected-token.sbl:12: error: Expected relational operator, got '=' (did you mean '=='?)
+errors/unexpected-token.sbl:13: error: Expected relational operator, got '/=' (did you mean '!='?)
+errors/unexpected-token.sbl:14: error: Expected relational operator, got '=>' (did you mean '>='?)
+errors/unexpected-token.sbl:15: error: Expected relational operator, got '+='
+errors/unexpected-token.sbl:16: error: Expected relational operator, got '-='
+errors/unexpected-token.sbl:17: error: Expected relational operator, got '*='
+errors/unexpected-token.sbl:19: error: unexpected next after )
+errors/unexpected-token.sbl:22: error: 's1' not of type grouping
+errors/unexpected-token.sbl:23: error: 's2' not of type routine or external
+errors/unexpected-token.sbl:25: error: name omitted after define

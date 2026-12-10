@@ -1,4 +1,5 @@
 #include <ctype.h>   /* for toupper etc */
+#include <stdarg.h>
 #include <stdio.h>   /* for fprintf etc */
 #include <stdlib.h>  /* for free etc */
 #include <string.h>  /* for strcmp */
@@ -67,6 +68,7 @@ static void print_arglist(int exit_code) {
                "  -S, -Stringclass STRING_CLASS    StringBuffer-compatible class\n"
                "  -a, -amongclass AMONG_CLASS      fully qualified name of the Among class\n"
                "  -gor, -goruntime PACKAGE_NAME    Go snowball runtime package\n"
+               "  -Werror                          treat warnings as errors\n"
                "  --help                           display this help and exit\n"
                "  --version                        output version information and exit\n"
            );
@@ -89,6 +91,24 @@ static FILE * get_output(byte ** s_ptr) {
         exit(1);
     }
     return output;
+}
+
+#ifdef __GNUC_
+__attribute__ ((__format__ (__printf__, 2, 3)))
+#endif
+static void warn(struct options * o, const char * format, ...) {
+    va_list ap;
+    va_start(ap, format);
+    if (o->warnings_as_errors) {
+        fprintf(stderr, "error: ");
+    } else {
+        fprintf(stderr, "warning: ");
+    }
+    vfprintf(stderr, format, ap);
+    va_end(ap);
+    if (o->warnings_as_errors) {
+        exit(1);
+    }
 }
 
 static struct options * read_options(int * argc_ptr, char * argv[]) {
@@ -183,6 +203,10 @@ static struct options * read_options(int * argc_ptr, char * argv[]) {
             if (eq(s, "-w") || eq(s, "-widechars")) {
                 encoding_opt = s;
                 o->encoding = ENC_WIDECHARS;
+                continue;
+            }
+            if (eq(s, "-Werror")) {
+                o->warnings_as_errors = true;
                 continue;
             }
             if (eq(s, "-s") || eq(s, "-syntax")) {
@@ -365,19 +389,18 @@ static struct options * read_options(int * argc_ptr, char * argv[]) {
     }
 
     if (encoding_opt) {
-        fprintf(stderr, "warning: %s only meaningful for C and C++\n",
-                encoding_opt);
+        warn(o, "%s only meaningful for C and C++\n", encoding_opt);
     }
 
     if (o->target_lang != LANG_C && o->target_lang != LANG_CPLUSPLUS) {
         if (o->runtime_path) {
-            fprintf(stderr, "warning: -r/-runtime only meaningful for C and C++\n");
+            warn(o, "-r/-runtime only meaningful for C and C++\n");
         }
         if (o->variables_prefix) {
-            fprintf(stderr, "warning: -vp/-vprefix only meaningful for C and C++\n");
+            warn(o, "-vp/-vprefix only meaningful for C and C++\n");
         }
         if (o->coverage) {
-            fprintf(stderr, "warning: -coverage only currently supported for C and C++\n");
+            warn(o, "-coverage only currently supported for C and C++\n");
         }
     }
 
@@ -492,6 +515,7 @@ extern int main(int argc, char * argv[]) {
     struct input ** next_input_ptr = &(t->next);
     unsigned localise_mask = 0;
     a->encoding = t->encoding = o->encoding;
+    a->warnings_as_errors = t->warnings_as_errors = o->warnings_as_errors;
     t->includes = o->includes;
     /* If multiple source files are specified, set up the others to be
      * read after the first in order, using the same mechanism as

@@ -2329,9 +2329,10 @@ static int build_among_table_(struct generator * g, struct among * x,
             t->next = x->subtree;
             x->subtree = t;
             if (offset >= 0x8000) {
-                printf("%s:%d: generated among table is too large! "
-                       "Please open bug against snowball compiler\n",
-                       g->analyser->tokeniser->file, x->node->line_number);
+                report_error_location_line(g->analyser->tokeniser,
+                                           x->node->line_number);
+                printf("generated among table is too large! "
+                       "Please open bug against snowball compiler\n");
                 exit(1);
             }
             return offset;
@@ -2503,9 +2504,10 @@ static int build_among_table_(struct generator * g, struct among * x,
     x->subtree = t;
 
     if (offset >= 0x8000) {
-        printf("%s:%d: generated among table is too large! "
-               "Please open bug against snowball compiler\n",
-               g->analyser->tokeniser->file, x->node->line_number);
+        report_error_location_line(g->analyser->tokeniser,
+                                   x->node->line_number);
+        printf("generated among table is too large! "
+               "Please open bug against snowball compiler\n");
         exit(1);
     }
     return offset;

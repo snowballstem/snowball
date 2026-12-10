@@ -47,8 +47,7 @@ extern byte * get_input(const char * filename) {
 }
 
 static void error(struct tokeniser * t, const char * s1, byte * p, int n, const char * s2) {
-    if (t->error_count == 20) { fprintf(stderr, "... etc\n"); exit(1); }
-    fprintf(stderr, "%s:%d: ", t->file, t->line_number);
+    report_error_location(t);
     if (s1) fprintf(stderr, "%s", s1);
     if (p) {
         int i;
@@ -56,7 +55,6 @@ static void error(struct tokeniser * t, const char * s1, byte * p, int n, const 
     }
     if (s2) fprintf(stderr, "%s", s2);
     fprintf(stderr, "\n");
-    t->error_count++;
 }
 
 static void error1(struct tokeniser * t, const char * s) {
@@ -216,10 +214,10 @@ static int read_literal_string(struct tokeniser * t, int c) {
                      * generated stemmer works in and it seems unfair to just
                      * suddenly make this a hard error.
                      */
+                    report_warning_location(t);
                     fprintf(stderr,
-                            "%s:%d: warning: Non-ASCII literal strings aren't "
-                            "portable - use stringdef instead\n",
-                            t->file, t->line_number);
+                            "Non-ASCII literal strings aren't "
+                            "portable - use stringdef instead\n");
                 } else {
                     error1(t, "Non-ASCII literal strings aren't "
                               "portable - use stringdef instead");
@@ -304,10 +302,9 @@ static int next_token(struct tokeniser * t) {
             if (ch2 == '-') return c_slicefrom;      // <-
             if (ch2 == '=') return c_le;             // <=
             if (ch2 == '+') {                        // <+
+                report_warning_location(t);
                 fprintf(stderr,
-                        "%s:%d: warning: `<+` is a legacy feature - "
-                        "use `insert` instead\n",
-                        t->file, t->line_number);
+                        "`<+` is a legacy feature - use `insert` instead\n");
                 return c_insert;
             }
             --t->c;
@@ -479,18 +476,18 @@ extern int read_token(struct tokeniser * t) {
                     //
                     //   stringdef U+02D9  hex 'FF'
                     if (!(t->s[0] == 'U' && t->s[1] == '+')) {
+                        report_warning_location(t);
                         fprintf(stderr,
-                                "%s:%d: warning: `hex` is a legacy feature - "
-                                "use {U+1234} notation instead\n",
-                                t->file, t->line_number);
+                                "`hex` is a legacy feature - "
+                                "use {U+1234} notation instead\n");
                     }
                     base = 16;
                     code = read_token(t);
                 } else if (code == c_decimal) {
+                    report_warning_location(t);
                     fprintf(stderr,
-                            "%s:%d: warning: `decimal` is a legacy feature - "
-                            "use {U+1234} notation instead\n",
-                            t->file, t->line_number);
+                            "`decimal` is a legacy feature - "
+                            "use {U+1234} notation instead\n");
                     base = 10;
                     code = read_token(t);
                 }

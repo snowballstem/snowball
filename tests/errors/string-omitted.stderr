@@ -1,1 +1,1 @@
-errors/string-omitted.sbl:4: string omitted after <-
+errors/string-omitted.sbl:4: error: string omitted after <-
