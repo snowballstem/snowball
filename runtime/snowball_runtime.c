@@ -157,7 +157,7 @@ static void report_coverage(const unsigned char * s, int min, int max, int ch, c
     const unsigned char * loc = s + (max - min + 8) / 8;
     int grouping_number = *loc++;
     /* Adjust ch be an offset from min if it's past the end of the range.  If
-     * we already subtracted min then this will condition will be false.  Only
+     * we already subtracted min then this condition will be false.  Only
      * needed for the "out" case but the condition can never be true for the
      * "in" case.
      */
