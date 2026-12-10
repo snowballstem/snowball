@@ -71,28 +71,46 @@ stringdef Melupm        '{U+05BC}'
 stringdef Kubuts        '{U+05BB}'
 
 // Groupings
-define niked       '{Shvo}{Khirik}{Tseyre}{Segl}{ReducedSegl}{Pasekh}{ReducedPasekh}{Komets}{ReducedKomets}{SinDot}{ShinDot}{Khoylm}{Melupm}{Kubuts}{Rafe}'
 define alefBeys    '{Alef}{Beys}{Giml}{Dalet}{Hey}{Vov}{Zayen}{Khes}{Tes}{Yud}{LangerKhof}{Khof}{Lamed}{ShlosMem}{Mem}{LangerNun}{Nun}{Samekh}{Ayen}{LangerFey}{Fey}{LangerTsadek}{Tsadek}{Kuf}{Reysh}{Shin}{Sof}{TsveyVovn}{VovYud}{TsveyYudn}'
 define vowel           '{Alef}{Vov}{Yud}{Ayen}{VovYud}{TsveyYudn}'
 define consonant   alefBeys - vowel
 
 define prelude as (
   do (
-    repeat goto (
+    repeat gopast (
       [substring] among (
-        '{Vov}{Vov}' ( not '{Melupm}' <- '{TsveyVovn}' )
-        '{Vov}{Yud}' ( not '{Khirik}' <- '{VovYud}' )
-        '{Yud}{Yud}' ( not '{Khirik}' <- '{TsveyYudn}' )
+        '{Vov}{Vov}{Melupm}' ( <- '{Vov}{Vov}' )
+        '{Vov}{Vov}' ( <- '{TsveyVovn}' )
+        '{Vov}{Yud}{Khirik}' ( <- '{Vov}{Yud}' )
+        '{Vov}{Yud}' ( <- '{VovYud}' )
+        '{Yud}{Yud}{Khirik}' ( <- '{Yud}{Yud}' )
+        '{Yud}{Yud}' ( <- '{TsveyYudn}' )
         '{LangerKhof}' ( <- '{Khof}')
         '{ShlosMem}' ( <- '{Mem}' )
         '{LangerNun}' ( <- '{Nun}' )
         '{LangerFey}' ( <- '{Fey}' )
         '{LangerTsadek}' ( <- '{Tsadek}' )
+
+        // Remove niked
+        '{Shvo}'
+        '{Khirik}'
+        '{Tseyre}'
+        '{Segl}'
+        '{ReducedSegl}'
+        '{Pasekh}'
+        '{ReducedPasekh}'
+        '{Komets}'
+        '{ReducedKomets}'
+        '{SinDot}'
+        '{ShinDot}'
+        '{Khoylm}'
+        '{Melupm}'
+        '{Kubuts}'
+        '{Rafe}'
+          (delete)
       )
     )
   )
-
-  do (repeat goto ( [niked] delete ))
 )
 
 define mark_regions as (
