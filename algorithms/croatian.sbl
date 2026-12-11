@@ -9,7 +9,8 @@
  *   in Croatian: Building a Simple and Efficient Rule-Based Stemmer".
  * The rules below are generated from those tables by a script: one among per
  * rule line, tried in the original order.  Endings that can never apply, because
- * an earlier line always applies first, are left out.
+ * an earlier line always applies first, are left out, and so are a few endings
+ * that no Croatian word was found for (the reason is given at each line).
  *
  * Words containing a c-caron, c-acute, s-caron, z-caron or d-stroke use the rules as
  * published; all other words use the same rules with those letters folded to
@@ -24,9 +25,9 @@ routines (
     K_12 K_13 K_14 aK_14 K_15 K_16 K_17 K_18 K_19 K_20 K_21 K_22 K_23 K_24
     K_25 K_26 K_27 K_28 K_29 K_30 K_31 K_32 K_33 K_34 K_35 K_36 K_37 K_38
     K_39 K_40 aK_40 K_41 K_42 K_43 K_44 K_45 aK_45 K_46 aK_46 K_47 aK_47
-    K_48 aK_48 K_49 aK_49 K_50 aK_50 K_51 aK_51 K_52 aK_52 K_53 aK_53 K_54
-    K_55 K_56 aK_56 K_57 K_58 aK_58 K_59 K_60 aK_60 K_61 aK_61 K_62 aK_62
-    K_63 aK_63 K_64 K_66 K_67 K_68 K_69 aK_69
+    K_48 aK_48 K_49 aK_49 K_50 aK_50 K_51 aK_51 K_52 aK_52 K_53 K_54 K_55
+    K_56 aK_56 K_57 K_58 aK_58 K_59 K_60 aK_60 K_61 aK_61 K_62 aK_62 K_63
+    aK_63 K_64 K_66 K_67 K_68 K_69 aK_69
 )
 
 externals ( stem )
@@ -452,7 +453,6 @@ backwardmode (
     define K_52 as ( R1 'ur' next )
     define aK_52 as ( no_diacritics K_52 )
     define K_53 as ( R1 'staj' g_aio next )
-    define aK_53 as ( no_diacritics K_53 )
     define K_54 as ( R1 'a' g_bcdefgjknrtuvcjcv next )
     define K_55 as (
         R1
@@ -514,11 +514,13 @@ backwardmode (
          .+ nijega|nijemu|nijima|nijeg|nijem|nijim|nijih|nima|niji|nije|nija|niju|noj|nom|nog|nim|nih|an|na|nu|ni|ne|no */
     define Strip as (
         // .+(s|š)k ijima|ijega|ijemu|ijem|ijim|ijih|ijoj|ijeg|iji|ije|ija|oga|ome|omu|ima|og|om|im|ih|oj|i|e|o|a|u
+        /* 'ijemu' is left out: no Croatian word was found for it.
+         */
         ( [substring] among (
-            'ijega' K_1 'ijemu' K_1 'ijima' K_1 'ijeg' K_1 'ijem' K_1 'ijih' K_1
-            'ijim' K_1 'ijoj' K_1 'ija' K_1 'ije' K_1 'iji' K_1 'ima' K_1 'oga' K_1
-            'ome' K_1 'omu' K_1 'ih' K_1 'im' K_1 'og' K_1 'oj' K_1 'om' K_1 'a' K_1
-            'e' K_1 'i' K_1 'o' K_1 'u' K_1
+            'ijega' K_1 'ijima' K_1 'ijeg' K_1 'ijem' K_1 'ijih' K_1 'ijim' K_1
+            'ijoj' K_1 'ija' K_1 'ije' K_1 'iji' K_1 'ima' K_1 'oga' K_1 'ome' K_1
+            'omu' K_1 'ih' K_1 'im' K_1 'og' K_1 'oj' K_1 'om' K_1 'a' K_1 'e' K_1
+            'i' K_1 'o' K_1 'u' K_1
           ) delete )
         or
         // .+(s|š)tv ima|om|o|a|u
@@ -562,10 +564,11 @@ backwardmode (
         or K_7
         or
         // .+(a|e|u)ć oga|ome|omu|ega|emu|ima|oj|ih|om|eg|em|og|uh|im|e|a
+        /* 'oga' is left out: after ć the soft ending -ega is used, and no word was found.
+         */
         ( [substring] among (
-            'ega' K_8 'emu' K_8 'ima' K_8 'oga' K_8 'ome' K_8 'omu' K_8 'eg' K_8
-            'em' K_8 'ih' K_8 'im' K_8 'og' K_8 'oj' K_8 'om' K_8 'uh' K_8 'a' K_8
-            'e' K_8
+            'ega' K_8 'emu' K_8 'ima' K_8 'ome' K_8 'omu' K_8 'eg' K_8 'em' K_8
+            'ih' K_8 'im' K_8 'og' K_8 'oj' K_8 'om' K_8 'uh' K_8 'a' K_8 'e' K_8
           ) delete )
         or
         // .+ugov ima|i|e|a
@@ -759,12 +762,14 @@ backwardmode (
         or K_37
         or
         // .+(a|e|š)nj ijemu|ijima|ijega|ijeg|ijem|ijim|ijih|ijoj|oga|ome|omu|ima|iji|ije|ija|iju|ega|emu|eg|em|im|ih|oj|om|og|a|e|i|o|u
+        /* 'ijega' 'ijemu' 'ijima' 'oga' 'ome' 'omu' are left out: after nj the soft endings are
+         * used, and no word was found.
+         */
         ( [substring] among (
-            'ijega' K_38 'ijemu' K_38 'ijima' K_38 'ijeg' K_38 'ijem' K_38
-            'ijih' K_38 'ijim' K_38 'ijoj' K_38 'ega' K_38 'emu' K_38 'ija' K_38
-            'ije' K_38 'iji' K_38 'iju' K_38 'ima' K_38 'oga' K_38 'ome' K_38
-            'omu' K_38 'eg' K_38 'em' K_38 'ih' K_38 'im' K_38 'og' K_38 'oj' K_38
-            'om' K_38 'a' K_38 'e' K_38 'i' K_38 'o' K_38 'u' K_38
+            'ijeg' K_38 'ijem' K_38 'ijih' K_38 'ijim' K_38 'ijoj' K_38 'ega' K_38
+            'emu' K_38 'ija' K_38 'ije' K_38 'iji' K_38 'iju' K_38 'ima' K_38
+            'eg' K_38 'em' K_38 'ih' K_38 'im' K_38 'og' K_38 'oj' K_38 'om' K_38
+            'a' K_38 'e' K_38 'i' K_38 'o' K_38 'u' K_38
           ) delete )
         or
         // .+čin ama|ome|omu|oga|ima|og|om|im|ih|oj|a|u|i|o|e|
@@ -877,9 +882,13 @@ backwardmode (
           ) delete )
         or
         // .+(a|i|o)staj asmo|aste|ahu|ati|emo|ete|aše|ali|ući|ala|alo|ale|mo|ao|em|eš|at|ah|te|e|u|
+        /* 'uci' is left out because it can never apply: in a folded word, line 51 (...sta +
+         * juci) always applies first. 'em' 'mo' 'te' are left out because line 51 already takes
+         * them after asta/ista, and in a folded word after any ...sta, so they could only apply
+         * to an ...ostaj word with a diacritic elsewhere; no such word was found.
+         */
         ( [substring] among (
-            'u{c'}i' K_53 'emo' K_53 'uci' aK_53 'em' K_53 'mo' K_53 'te' K_53
-            'e' K_53 'u' K_53
+            'u{c'}i' K_53 'emo' K_53 'e' K_53 'u' K_53
           ) delete )
         or K_53
         or
@@ -904,9 +913,13 @@ backwardmode (
           ) delete )
         or
         // .+(a|i|o)sta dosmo|doste|doše|nemo|demo|nete|dete|nimo|nite|nila|vši|nem|dem|neš|deš|doh|de|ti|ne|nu|du|la|li|lo|le|t|o
+        /* 'demo' 'dem' are left out: no word was found. 'ti' 'o' 't' are left out because line
+         * 51 already takes them after asta/ista, and in a folded word after any ...sta (giving
+         * the same stem), so they could only apply to an ...osta word with a diacritic
+         * elsewhere; no such word was found.
+         */
         ( [substring] among (
-            'v{sv}i' K_57 'dosmo' K_57 'demo' K_57 'dem' K_57 'doh' K_57 'de' K_57
-            'du' K_57 'ti' K_57 'o' K_57 't' K_57
+            'v{sv}i' K_57 'dosmo' K_57 'doh' K_57 'de' K_57 'du' K_57
           ) delete )
         or
         // .+ta smo|ste|jmo|jte|vši|ti|mo|te|ju|še|la|lo|le|li|na|no|ni|ne|n|j|o|m|š|t|h
@@ -927,18 +940,22 @@ backwardmode (
           ) delete )
         or
         // .+(elj|ulj|tit|ac|ič|od|oj|et|av|ov)i vši|eći|smo|ste|še|mo|te|ti|li|la|lo|le|m|š|t|h|o
+        /* 'eći' 'eci' are left out: they need a stem ending in -i followed by -eći, and no word
+         * was found.
+         */
         ( [substring] among (
-            'e{c'}i' K_61 'v{sv}i' K_61 'eci' aK_61 'smo' K_61 'vsi' aK_61 'la' K_61
-            'le' K_61 'li' K_61 'lo' K_61 'mo' K_61 'te' K_61 'ti' K_61 'h' K_61
-            'm' K_61 'o' K_61 't' K_61
+            'v{sv}i' K_61 'smo' K_61 'vsi' aK_61 'la' K_61 'le' K_61 'li' K_61
+            'lo' K_61 'mo' K_61 'te' K_61 'ti' K_61 'h' K_61 'm' K_61 'o' K_61
+            't' K_61
           ) delete )
         or
         // .+(tit|jeb|ar|ed|uš|ič)i jemo|jete|jem|ješ|smo|ste|jmo|jte|vši|mo|še|te|ti|ju|je|la|lo|li|le|t|m|š|h|j|o
+        /* 'jmo' is left out: no word was found.
+         */
         ( [substring] among (
-            'v{sv}i' K_62 'jemo' K_62 'jem' K_62 'jmo' K_62 'jte' K_62 'smo' K_62
-            'vsi' aK_62 'je' K_62 'ju' K_62 'la' K_62 'le' K_62 'li' K_62 'lo' K_62
-            'mo' K_62 'te' K_62 'ti' K_62 'h' K_62 'j' K_62 'm' K_62 'o' K_62
-            't' K_62
+            'v{sv}i' K_62 'jemo' K_62 'jem' K_62 'jte' K_62 'smo' K_62 'vsi' aK_62
+            'je' K_62 'ju' K_62 'la' K_62 'le' K_62 'li' K_62 'lo' K_62 'mo' K_62
+            'te' K_62 'ti' K_62 'h' K_62 'j' K_62 'm' K_62 'o' K_62 't' K_62
           ) delete )
         or
         // .+(b|č|d|l|m|p|r|s|š|ž)i jemo|jete|jem|ješ|smo|ste|jmo|jte|vši|mo|lu|še|te|ti|ju|je|la|lo|li|le|t|m|š|h|j|o
