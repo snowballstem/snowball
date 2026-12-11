@@ -32,18 +32,13 @@ stringdef Zayen        '{U+05D6}'
 stringdef Khes         '{U+05D7}'
 stringdef Tes          '{U+05D8}'
 stringdef Yud          '{U+05D9}'
-stringdef LangerKhof   '{U+05DA}'
 stringdef Khof         '{U+05DB}'
 stringdef Lamed        '{U+05DC}'
-stringdef ShlosMem     '{U+05DD}'
 stringdef Mem          '{U+05DE}'
-stringdef LangerNun    '{U+05DF}'
 stringdef Nun          '{U+05E0}'
 stringdef Samekh       '{U+05E1}'
 stringdef Ayen         '{U+05E2}'
-stringdef LangerFey    '{U+05E3}'
 stringdef Fey          '{U+05E4}'
-stringdef LangerTsadek '{U+05E5}'
 stringdef Tsadek       '{U+05E6}'
 stringdef Kuf          '{U+05E7}'
 stringdef Reysh        '{U+05E8}'
@@ -52,6 +47,13 @@ stringdef Sof          '{U+05EA}'
 stringdef TsveyVovn    '{U+05F0}'
 stringdef VovYud       '{U+05F1}'
 stringdef TsveyYudn    '{U+05F2}'
+
+// Forms we normalise in prelude
+stringdef LangerKhof   '{U+05DA}'
+stringdef ShlosMem     '{U+05DD}'
+stringdef LangerNun    '{U+05DF}'
+stringdef LangerFey    '{U+05E3}'
+stringdef LangerTsadek '{U+05E5}'
 
 // Niked
 stringdef Shvo          '{U+05B0}'
@@ -70,8 +72,8 @@ stringdef Khoylm        '{U+05B9}'
 stringdef Melupm        '{U+05BC}'
 stringdef Kubuts        '{U+05BB}'
 
-// Groupings
-define alefBeys    '{Alef}{Beys}{Giml}{Dalet}{Hey}{Vov}{Zayen}{Khes}{Tes}{Yud}{LangerKhof}{Khof}{Lamed}{ShlosMem}{Mem}{LangerNun}{Nun}{Samekh}{Ayen}{LangerFey}{Fey}{LangerTsadek}{Tsadek}{Kuf}{Reysh}{Shin}{Sof}{TsveyVovn}{VovYud}{TsveyYudn}'
+// Groupings (these exclude forms we normalise in prelude)
+define alefBeys    '{Alef}{Beys}{Giml}{Dalet}{Hey}{Vov}{Zayen}{Khes}{Tes}{Yud}{Khof}{Lamed}{Mem}{Nun}{Samekh}{Ayen}{Fey}{Tsadek}{Kuf}{Reysh}{Shin}{Sof}{TsveyVovn}{VovYud}{TsveyYudn}'
 define vowel           '{Alef}{Vov}{Yud}{Ayen}{VovYud}{TsveyYudn}'
 define consonant   alefBeys - vowel
 
