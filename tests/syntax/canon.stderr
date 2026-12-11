@@ -1,0 +1,3 @@
+syntax/canon.sbl:13: warning: adjacent string literal tests are equivalent to a single literal
+syntax/canon.sbl:15: warning: adjacent string literal tests are equivalent to a single literal
+syntax/canon.sbl:20: warning: empty literal string is a no-op

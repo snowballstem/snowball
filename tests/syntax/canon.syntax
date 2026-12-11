@@ -6,6 +6,19 @@ define stem
     # cursor
     try
       literal 'a'
+    try
+      (
+        literal 'a'
+        literal 'b'
+    try
+      (
+        literal 'a'
+        literal 'b'
+    try
+      (
+        literal 'a'
+        true
+        literal 'b'
     ==
     # name x
       cursor

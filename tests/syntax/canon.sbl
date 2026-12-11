@@ -6,6 +6,18 @@ define stem as (
   setmark y
 
   try 'a'
+  // These aren't currently canonicalised to a single literal test - instead
+  // we warn about them.
+  try (
+    'a'
+    'b'
+  )
+  try (('a') ('b'))
+  // This currently only warns that '' is a no-op, because that's checked
+  // before adjacent literals and turns the `''` into `true`.  That seems
+  // OK as there's still a correct warning (and fixing it we will then warn
+  // about adjacent literals.
+  try ('a' '' 'b')
 
   atmark x
   $(cursor == y)

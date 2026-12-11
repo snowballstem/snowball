@@ -669,7 +669,7 @@ static struct node * read_C_list(struct analyser * a) {
     struct node * p_end = NULL;
     while (true) {
         int token = read_token(t);
-        if (token == c_ket) return p;
+        if (token == c_ket) break;
         if (token < 0) { omission_error(t, c_ket); return p; }
         hold_token(t);
 
@@ -688,6 +688,13 @@ static struct node * read_C_list(struct analyser * a) {
         if (p_end == NULL) p->left = q; else p_end->right = q;
         p_end = q;
     }
+    for (struct node * n = p->left; n && n->right; n = n->right) {
+        if (n->type == c_literalstring && n->right->type == c_literalstring) {
+            report_warning_location_line(t, n->right->line_number);
+            fprintf(stderr, "adjacent string literal tests are equivalent to a single literal\n");
+        }
+    }
+    return p;
 }
 
 static struct node * new_string_command(struct analyser * a, int token) {
