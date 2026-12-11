@@ -11,6 +11,7 @@
 
 arabic          UTF_8                   arabic,ar,ara
 armenian        UTF_8                   armenian,hy,hye,arm
+azerbaijani     UTF_8                   azerbaijani,az,aze
 basque          UTF_8,ISO_8859_1        basque,eu,eus,baq
 catalan         UTF_8,ISO_8859_1        catalan,ca,cat
 czech           UTF_8,ISO_8859_2        czech,cs,ces,cze
