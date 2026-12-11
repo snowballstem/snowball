@@ -17,8 +17,8 @@
  *     voiceless consonant, -ды/-дар after a voiced one, -ны/-сы after a
  *     vowel), which is what tells suffix from root in most of the
  *     ambiguous cases (президент-і, not *президен-ті; ай-дар is a word),
- *   - the base keeps at least one vowel and either three letters or a
- *     vowel + consonant pair (ел, іс),
+ *   - the base keeps the first vowel, and is at least three letters or two
+ *     letters ending in a non-vowel (ел, іс),
  *   - a few slot-specific conditions hold, given at each slot below.
  *
  * Nominal suffixes are stripped in a loop until none matches, so a lemma
@@ -183,9 +183,11 @@ define mark_regions as (
 
 backwardmode (
 
-    // The base before the cursor keeps at least one vowel and either three
-    // letters or a vowel + consonant pair: ау-дан, ба-ға, кү-ні are not
-    // stem + suffix, ел-ге and іс-і are.
+    // p1 <= cursor keeps the first vowel in the stem.  The stem is then at
+    // least three letters, or two letters ending in a non-vowel.  That
+    // second test does not itself look for a vowel.  Together with p1, a
+    // two-letter stem is a vowel plus a consonant, so ел and іс pass and
+    // ау and ба do not.
     define base_ok as (
         $p1 <= cursor
         ( test hop 3 ) or ( test non-vowel test hop 2 )
@@ -202,7 +204,7 @@ backwardmode (
     // is back.
     define back_ok as (
         not ( goto strong strong_front )
-        or ( test ( '{v}' '{e}' goto strong strong_back ) )
+        or ( test ( '{e}{v}' goto strong strong_back ) )
     )
     define front_ok as (
         ( test ('{k}' or '{g}') ) or not ( goto strong strong_back )
@@ -458,18 +460,14 @@ backwardmode (
     // Participles once the nominal suffixes are off (болғандар -> болған,
     // келгенін -> келген).  -ған needs a two-syllable base, as in the
     // finite table, so these examples keep the participle and only lose
-    // the nominal suffix.  The -атын/-етін/-йтын/-йтін entries are never
-    // reached.  The loop above has already read the -ын/-ін of any such
-    // word as possessive -ы/-і plus accusative -н and stripped it
-    // (болатынын -> болат).  Removing the four entries does not change the
-    // output for any word in voc.txt.  They are kept in case the possessive
-    // reading is ever narrowed.
+    // the nominal suffix.  There is no -атын/-етін/-йтын/-йтін here.  The
+    // nominal loop has already read the -ын/-ін of any such word as
+    // possessive -ы/-і plus accusative -н and stripped it (болатынын ->
+    // болат), so those strings cannot match.
     define participle as (
         [substring] among (
             '{gh}{a}{n}' '{q}{a}{n}' ( back_ok two_syllables )
             '{g}{e}{n}' '{k}{e}{n}' ( front_ok two_syllables )
-            '{a}{t}{y}{n}' '{i`}{t}{y}{n}' ( back_ok )
-            '{e}{t}{i-}{n}' '{i`}{t}{i-}{n}' ( front_ok )
         )
         base_ok delete
     )
