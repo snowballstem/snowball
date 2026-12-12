@@ -329,9 +329,9 @@ backwardmode (
         // Specific past-3sg stem fixes
         '{re}{fe}{te}{mim}'
         '{re}{fe}{te}{ye}'
-        '{re}{fe}{te}{ye}{mim}'
-        '{re}{fe}{te}{ye}{dal}'
-        '{re}{fe}{te}{alef}{nun}{dal}'
+        // These two are handled by the among above, with the result we want.
+        // '{re}{fe}{te}{ye}{mim}'
+        // '{re}{fe}{te}{ye}{dal}'
             (<- '{re}{fe}{te}')
 
         // Mood/tense markers (HPS).
