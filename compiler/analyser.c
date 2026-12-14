@@ -800,7 +800,8 @@ static struct node * make_among(struct analyser * a, struct node * p,
                 "among starter is a legacy feature - put starter code "
                 "between `substring` and `among` instead\n");
         starter = q;
-        p->left = q = q->right;
+        p->left = q = starter->right;
+        starter->right = NULL;
     }
 
     int string_index = 0;
@@ -946,18 +947,6 @@ static struct node * make_among(struct analyser * a, struct node * p,
     x->literalstring_count = literalstring_count;
     p->among = x;
 
-    if (starter) {
-        starter->right = p;
-        p = new_node_at_line(a, c_bra, starter->line_number);
-        if (substring) {
-            p->left = starter;
-        } else {
-            substring = new_node_at_line(a, c_substring, starter->line_number);
-            substring->right = starter;
-            p->left = substring;
-        }
-    }
-
     // Clear any among_index values we set so we correctly handle a function
     // used in more than one among.
     for (int i = 0; i < x->literalstring_count; i++) {
@@ -975,14 +964,32 @@ static struct node * make_among(struct analyser * a, struct node * p,
         // We handle an `among` which only has the empty string here - this is
         // syntactically valid but is not a useful construct so we warn about
         // it.
-        if (substring) {
-            substring->among = NULL;
-            if (SIZE(v[0].b) == 0) {
-                // substring ... among ( '' (C) )
+
+        if (starter) {
+            if (v[0].action == NULL) {
+                // substring ... among ( (Cs) S () )
                 //
                 // becomes:
                 //
-                // ... (C)
+                // substring ... among ( S (Cs) )
+                v[0].action = starter;
+            } else {
+                // substring ... among ( (Cs) S (C) )
+                //
+                // becomes:
+                //
+                // substring ... among ( S ((Cs) C) )
+                assert(v[0].action->type == c_bra);
+                assert(starter->type == c_bra);
+                starter->right = v[0].action->left;
+                v[0].action->left = starter;
+            }
+            starter = NULL;
+        }
+
+        if (substring) {
+            substring->among = NULL;
+            if (SIZE(v[0].b) == 0) {
                 report_warning_location_line(a->tokeniser, p->line_number);
                 fprintf(stderr,
                         "`among` with only empty string always matches\n");
@@ -1063,6 +1070,18 @@ static struct node * make_among(struct analyser * a, struct node * p,
         a->current_routine->has_among = true;
         if (x->function_count) {
             a->current_routine->has_among_function = true;
+        }
+    }
+
+    if (starter) {
+        starter->right = p;
+        p = new_node_at_line(a, c_bra, starter->line_number);
+        if (substring) {
+            p->left = starter;
+        } else {
+            substring = new_node_at_line(a, c_substring, starter->line_number);
+            substring->right = starter;
+            p->left = substring;
         }
     }
 

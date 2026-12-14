@@ -1,9 +1,11 @@
 // Test legacy commands.
 externals (stem)
+routines (LONGV)
 strings (ch)
 stringescapes {}
 stringdef o" decimal '246'
 stringdef o^ hex 'f4'
+define LONGV as ('ee' or 'oo')
 define stem as (
   among (
     (next)
@@ -13,5 +15,23 @@ define stem as (
       delete
       <+ ch
     )
+  )
+
+  // Regression tests for bug with starter in single-case among fixed in 3.3.0.
+  among (
+    ('qual')
+    'e'
+  )
+  among (
+    ('qu')
+    'e' ('al')
+  )
+  among (
+    ('qual')
+    'e' LONGV
+  )
+  among (
+    ('qu')
+    'e' LONGV (next)
   )
 )

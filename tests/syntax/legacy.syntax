@@ -1,19 +1,45 @@
+define LONGV
+  or
+    literal 'ee'
+    literal 'oo'
+  Function end
 define stem
   (
-    substring
     (
-      next
-    among
-      literal 'a'
-      literal 'e'
-      literal 'i'
-      literal 'o'
-      literal 'u'
+      substring
       (
-        [
         next
-        ]
-        => ch
-        <- ''
-        insert ch
+      among
+        literal 'a'
+        literal 'e'
+        literal 'i'
+        literal 'o'
+        literal 'u'
+        (
+          [
+          next
+          ]
+          => ch
+          <- ''
+          insert ch
+    (
+      literal 'e'
+      literal 'qual'
+    (
+      literal 'e'
+      (
+        literal 'qu'
+      literal 'al'
+    and
+      call LONGV
+      (
+        literal 'e'
+        literal 'qual'
+    and
+      call LONGV
+      (
+        literal 'e'
+        (
+          literal 'qu'
+        next
     Function end
