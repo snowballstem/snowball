@@ -78,6 +78,14 @@ stringdef ar_alef_with_hamza_above '{U+0623}'
 stringdef ar_alef_with_hamza_below '{U+0625}'
 stringdef ar_vav_with_hamza_above  '{U+0624}'
 
+// Ezafe after a silent heh is also written as HEH WITH YEH ABOVE (U+06C0) or
+// as heh followed by the combining HAMZA ABOVE (U+0654); both normalize to heh.
+// The canonical decomposition (NFD) of U+06C0 is AE (U+06D5) followed by
+// U+0654, so AE is folded to heh too.
+stringdef heh_with_yeh_above       '{U+06C0}'
+stringdef hamza_above              '{U+0654}'
+stringdef ae                       '{U+06D5}'
+
 // ============================================================================
 //  Declarations (routines, flags, and marks)
 // ============================================================================
@@ -113,6 +121,10 @@ integers ( p1 )
 // ============================================================================
 //  PHASE 1 — NORMALIZATION (forward)
 //  - Unify Arabic forms to Persian letters for stable downstream matching.
+//  - Fold the ezafe forms (U+06C0, its NFD form U+06D5 + U+0654, and
+//    heh + U+0654) to plain heh.  Deleting U+0654 everywhere also makes the
+//    decomposed forms of the letters with hamza above match the precomposed
+//    forms, which are already folded here.
 //  - Delete ZWJ (U+200D) and ASCII spaces so the token is solid.
 //  - ZWNJ (U+200C) is preserved here; used as prefix-stem separator in Phase 2,
 //    then deleted by Delete_ZWNJ after prefix stripping is complete.
@@ -123,8 +135,10 @@ define Normalize_Characters as (
       '{ar_kaf}'                                                 (<- '{kaf}')
       '{ar_ye}' '{ar_ye_with_hamza_above}'                       (<- '{ye}')
       '{ar_teh_marbuta}' '{ar_heh}'                              (<- '{heh}')
+      '{heh_with_yeh_above}' '{ae}'                              (<- '{heh}')
       '{ar_alef_with_hamza_above}' '{ar_alef_with_hamza_below}'  (<- '{alef}')
       '{ar_vav_with_hamza_above}'                                (<- '{vav}')
+      '{hamza_above}'                                            ( delete )
       '{zero_width_joiner}'                                      ( delete )
       '{space}'                                                  ( delete )
       ''                                                         ( next )
