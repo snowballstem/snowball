@@ -1,3 +1,538 @@
+up to: 29d552b4e777526180270a828fed4b0ecc7bb62f
+
+Snowball 3.3.0 (UNRELEASED)
+===========================
+
+Compiler changes
+----------------
+
+* Bug fixes:
+
+    Fix coverage report for groupings
+    The last entry of a grouping wasn't being logged correctly.
+
+* Compiler command-line options:
+
+    Add -Werror option to Snowball compiler
+    This turns warnings into error, like with GCC, clang, etc.
+
+* Diagnostics:
+
+    Errors are now explicitly marked with "error: ", like with GCC, clang, etc.
+
+    Warn about adjacent string literal tests
+    These have appeared in more than one new stemmer submission, and
+    they seem less clear (especially in `backwardmode`) than a single test
+    for the combined literal, which should always be functionally
+    equivalent.
+    The single literal version should be more efficient too.  We could
+    potentially rewrite the syntax tree to combine the literals, but I
+    went for warning about it instead since merging in the Snowball source
+    seems to make for clearer code.
+
+* Optimisations:
+
+* Code quality:
+
+* Other changes:
+
+Generic code generation changes
+-------------------------------
+
+* Bug fixes:
+
+    Fix handling of single entry among with starter
+    An among starter is a legacy feature which is warned about, so the
+    impact should be low, but this is still meant to work.
+    The generated code is unchanged for all the algorithms we ship.
+
+* Optimisations:
+
+    Hoist common commands from among actions
+    We now check if all the actions in an among start with same command(s).
+    If they do we can remove these commands from each action and put them
+    back once as an among starter.
+    A key benefit here is that these commands now execute before we
+    dispatch the result of the among, so we avoid this dispatch if these
+    commands signal `f`.
+    It also reduces the size of the generated code, which is useful for
+    target languages where there isn't a compiler to spot the repeated
+    code and pull it out.
+
+* Code quality:
+
+* Documentation:
+
+* Other changes:
+
+Ada
+---
+
+* Bug fixes:
+
+* Optimisations:
+
+* Code quality:
+
+* Documentation:
+
+* Other changes:
+
+C
+-
+
+* Bug fixes:
+
+* Optimisations:
+
+* Code quality:
+
+* Documentation:
+
+* Other changes:
+
+C++
+---
+
+* Bug fixes:
+
+* Optimisations:
+
+* Code quality:
+
+* Documentation:
+
+* Other changes:
+
+C/C++
+-----
+
+* Bug fixes:
+
+* Optimisations:
+
+* Code quality:
+
+* Documentation:
+
+* Other changes:
+
+C#
+--
+
+* Bug fixes:
+
+* Optimisations:
+
+* Code quality:
+
+* Documentation:
+
+* Other changes:
+
+Dart
+----
+
+* Bug fixes:
+
+* Optimisations:
+
+* Code quality:
+
+* Documentation:
+
+* Other changes:
+
+Go
+--
+
+* Bug fixes:
+
+* Optimisations:
+
+* Code quality:
+
+* Documentation:
+
+* Other changes:
+
+Java
+----
+
+* Bug fixes:
+
+* Optimisations:
+
+* Code quality:
+
+* Documentation:
+
+* Other changes:
+
+Javascript
+----------
+
+* Bug fixes:
+
+* Optimisations:
+
+* Code quality:
+
+* Documentation:
+
+* Other changes:
+
+Pascal
+------
+
+* Bug fixes:
+
+* Optimisations:
+
+* Code quality:
+
+* Documentation:
+
+* Other changes:
+
+PHP
+---
+
+* Bug fixes:
+
+* Optimisations:
+
+* Code quality:
+
+* Documentation:
+
+    libstemmer_php_README: Add standard sections
+    Copy over the "What is Stemming?" section, and the note that the
+    inputs should be NFC and folded to lower-case.
+
+* Other changes:
+
+Python
+------
+
+* Bug fixes:
+
+* Optimisations:
+
+* Code quality:
+
+* Documentation:
+
+* Other changes:
+
+Rust
+----
+
+* Bug fixes:
+
+* Optimisations:
+
+* Code quality:
+
+* Documentation:
+
+* Other changes:
+
+Zig
+---
+
+* Bug fixes:
+
+* Optimisations:
+
+* Code quality:
+
+* Documentation:
+
+* Other changes:
+
+New Code Generators
+-------------------
+
+Snowball Language Changes
+-------------------------
+
+New stemming algorithms
+-----------------------
+
+Behavioural changes to existing algorithms
+------------------------------------------
+
+* Arabic:
+
+* Armenian:
+
+* Basque:
+
+* Catalan:
+
+* Czech:
+
+* Danish:
+
+* Dutch:
+
+* English:
+
+* Early Modern English:
+
+* Esperanto:
+
+* Estonian:
+
+* Finnish:
+
+* French:
+
+* German:
+
+* Greek:
+
+* Hindi:
+
+* Hungarian:
+
+* Indonesian:
+
+* Irish:
+
+* Italian:
+
+* Lithuanian:
+
+* Nepali:
+
+* Norwegian:
+
+* Persian:
+
+    persian: Stop -ANI and -GI cutting inside the word
+    Removing all of -ANI or -GI sometimes cut into the base word:
+    irani -> ir, ostani -> ost, farhangi -> farhan, ahangi -> ahan (iron).
+    - -ANI: remove only the final ye, so the next pass applies the -AN rule
+      and its lexical guard (irani -> iran, rohani -> rohan -> roh).
+    - -GI after nun or re: remove only the ye, keeping the gaf that belongs
+      to the word (farhangi -> farhang, bozorgi -> bozorg).  This check
+      runs outside the setlimit because the nun or re can sit before p1.
+    Author: Navid Kashani <navid.kashani@gmail.com>
+    See #304.
+
+* Polish:
+
+* Romanian:
+
+* Russian:
+
+* Serbian:
+
+* Sesotho:
+
+* Spanish:
+
+* Swedish:
+
+* Tamil:
+
+* Turkish:
+
+* Yiddish:
+
+Optimisations to existing algorithms
+------------------------------------
+
+* Arabic:
+
+* Armenian:
+
+* Basque:
+
+* Catalan:
+
+* Czech:
+
+* Danish:
+
+* Dutch:
+
+* English:
+
+* Early Modern English:
+
+* Esperanto:
+
+* Estonian:
+
+* Finnish:
+
+* French:
+
+* German:
+
+* Greek:
+
+* Hindi:
+
+* Hungarian:
+
+* Indonesian:
+
+* Irish:
+
+* Italian:
+
+* Lithuanian:
+
+* Nepali:
+
+* Norwegian:
+
+* Persian:
+
+* Polish:
+
+* Romanian:
+
+* Russian:
+
+* Serbian:
+
+* Sesotho:
+
+* Spanish:
+
+* Swedish:
+
+* Tamil:
+
+    tamil: Simplify code in remove_vetrumai_urupukal
+
+* Turkish:
+
+* Yiddish:
+
+    yiddish.sbl: Optimise the prelude loop
+    None of the replacements serve as a basis for a further replacement,
+    so use `gopast` so we look for the next replacement starting after
+    the current one.
+    That also allows us to handle the check for the character which follows
+    which some replacements need using extra `among` cases, which is a
+    little more efficient.
+    Those changes enable us to combine the two prelude loops into one
+    which is a major time saving.
+    The total speedup on the sample vocabulary is ~19.5% (measured with
+    cachegrind).
+
+    yiddish.sbl: Use among for prefix marking
+    About 2% faster on our sample vocabulary, according to cachegrind.
+
+    yiddish.sbl: Reduce alefBeys grouping
+    Remove entries which we normalise in `prelude` so will never match.
+    Mostly this improves the code coverage report.
+    It makes no difference for languages which implement grouping tests with
+    a bitmap approach, but will be faster for C# which currently uses
+    a linear search of a list to implement grouping tests.
+
+Code clarity improvements to existing algorithms
+------------------------------------------------
+
+* Arabic:
+
+* Armenian:
+
+* Basque:
+
+* Catalan:
+
+* Czech:
+
+* Danish:
+
+* Dutch:
+
+* English:
+
+* Early Modern English:
+
+* Esperanto:
+
+* Estonian:
+
+* Finnish:
+
+* French:
+
+* German:
+
+* Greek:
+
+* Hindi:
+
+* Hungarian:
+
+* Indonesian:
+
+* Irish:
+
+* Italian:
+
+* Lithuanian:
+
+* Nepali:
+
+* Norwegian:
+
+* Persian:
+
+    persian: Get rid of 3 cases which can never match
+    These are all dominated by cases in the previous `among` (and R1 is
+    set 3 characters in so will always be true for these because of
+    the {re}{fe}{te}).  Luckily the previous `among` handles them as
+    we would here.
+    Saeid Darvish noted that the third one is not a correct Persian word at
+    all, and was included by mistake, so we've just removed that one.  The
+    other two are commented out with a note.
+    The output of the stemmer for any input should be unchanged.
+    See #304
+
+* Polish:
+
+* Romanian:
+
+* Russian:
+
+* Serbian:
+
+* Sesotho:
+
+* Spanish:
+
+* Swedish:
+
+* Tamil:
+
+* Turkish:
+
+* Yiddish:
+
+    yiddish.sbl: Clean up code layout and comments
+
+Build system
+------------
+
+libstemmer
+----------
+
+Testsuite
+---------
+
+Documentation
+-------------
+
 Snowball 3.2.1 (2026-12-02)
 ===========================
 
