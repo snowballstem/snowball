@@ -784,6 +784,21 @@ static int nodes_equivalent_(const struct node *p, const struct node *q) {
     return nodes_only_equivalent(p, q) && nodes_equivalent(p->right, q->right);
 }
 
+static void reduce_routine_references(struct node * p, int reduce_by) {
+    while (p) {
+        if (p->type == c_call) {
+            p->name->references -= reduce_by;
+        }
+        // If we start peeling `among` then we need to handle adjusting
+        // reference counts here.
+        assert(p->type != c_among);
+        reduce_routine_references(p->left, reduce_by);
+        reduce_routine_references(p->aux, reduce_by);
+        p = p->right;
+    }
+    return;
+}
+
 static struct node * make_among(struct analyser * a, struct node * p,
                                 int literalstring_count,
                                 struct node * substring) {
@@ -833,7 +848,18 @@ static struct node * make_among(struct analyser * a, struct node * p,
             if (q->left == NULL) {
                 // Empty command: ()
                 goto done_peeling;
-                break;
+            }
+            if (q->type == c_substring) {
+                // Merging `substring` nodes is only OK if we also merge the
+                // corresponding `among` nodes.  We could handle that but it
+                // seems unlikely to actually help any real world code.
+                goto done_peeling;
+            }
+            if (q->type == c_among) {
+                // This may be safe, but would need reduce_routine_references()
+                // to handle reducing usage counts for among functions.  Also
+                // seems unlikely to actually help any real world code.
+                goto done_peeling;
             }
             if (!first) {
                 first = q->left;
@@ -841,7 +867,6 @@ static struct node * make_among(struct analyser * a, struct node * p,
             }
             if (!nodes_only_equivalent(first, q->left)) {
                 goto done_peeling;
-                break;
             }
         }
 
@@ -850,28 +875,34 @@ static struct node * make_among(struct analyser * a, struct node * p,
             break;
         }
 
+        int removed = 0;
         for (struct node * q = p->left; q; q = q->right) {
             if (q->type != c_bra) {
                 assert(q->type == c_literalstring);
                 continue;
             }
             q->left = q->left->right;
+            ++removed;
+        }
+        first->right = NULL;
+
+        if (removed > 1) {
+            reduce_routine_references(first, removed - 1);
         }
 
         if (!peel_to) {
-            struct node * bra = new_node_at_line(a, c_bra, p->line_number);
             if (starter) {
-                bra->left = starter;
-                while (starter->right) starter = starter->right;
-                peel_to = &starter->right;
+                assert(starter->type == c_bra);
+                peel_to = &(starter->left);
+                while (*peel_to) peel_to = &((*peel_to)->right);
             } else {
-                peel_to = &bra->left;
+                struct node * bra = new_node_at_line(a, c_bra, p->line_number);
+                peel_to = &(bra->left);
+                starter = bra;
             }
-            starter = bra;
         }
         *peel_to = first;
-        first->right = NULL;
-        peel_to = &first->right;
+        peel_to = &(first->right);
     }
 done_peeling: ;
 

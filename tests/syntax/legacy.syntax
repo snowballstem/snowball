@@ -8,8 +8,7 @@ define stem
     (
       substring
       (
-        (
-          next
+        next
         [
         next
         ]
@@ -28,8 +27,7 @@ define stem
       literal 'qual'
     (
       literal 'e'
-      (
-        literal 'qu'
+      literal 'qu'
       literal 'al'
     and
       call LONGV
