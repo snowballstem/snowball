@@ -60,8 +60,10 @@ define round_front_vowel '{o"}{u"}'
 define n_buffer_vowel '{i}ue{schwa}i{o"}{u"}'
 
 // The vowels after which a final k is written y before a vowel (çörək, çörəyi). Not e: a
-// word ending in -ey is a loanword whose y is its own (lisey, muzey).
-define soft_vowel '{schwa}i{o"}{u"}'
+// word ending in -ey is a loanword whose y is its own (lisey, muzey). Not ö: ö keeps to a
+// word's first syllable but for compounds and a few words (bütöv, bənövşə), and no word of two
+// syllables or more ends in -ök (none of the sample vocabulary's 30,078 does).
+define soft_vowel '{schwa}i{u"}'
 
 define more_than_one_syllable_word as (
   test (loop 2 gopast vowel)
@@ -101,9 +103,9 @@ backwardmode (
   define R4 as $p4 <= cursor
   define R5 as $p5 <= cursor
 
-  // s, y or n after a vowel: the letter before a one-letter ending that could be a buffer,
-  // so that atası is not atas + ı.
-  define n_buffer as ( n_buffer_vowel or ('a' 'y') )
+  // s or y after a vowel, or n after a vowel n_buffer allows: the letter before a one-letter
+  // ending that could be a buffer, so that atası is not atas + ı.
+  define n_buffer as ( n_buffer_vowel or 'ya' )
   define possible_buffer as ( ('s' vowel) or ('y' vowel) or ('n' n_buffer) )
   define R_one as ( (test possible_buffer R5) or (not test possible_buffer R4) )
 
@@ -123,7 +125,7 @@ backwardmode (
   define mark_dIr as ( 'r' I 'd' R2 )
 
   // -ki after a locative: Bakıdakı, Gəncədəki. Its vowel follows the locative's.
-  define mark_ki as ( ('{i}' 'k' test ('a' 'd')) or ('i' 'k' test ('{schwa}' 'd')) )
+  define mark_ki as ( ('k{i}' test 'da') or ('ki' test 'd{schwa}') )
 
   // The cases: the ablative (Bakıdan), the locative (Bakıda), ilə (ustayla, kreditlə), the
   // genitive (ustanın, mühasibin), the dative (ustaya, mühasibə) and the accusative after a
@@ -142,7 +144,7 @@ backwardmode (
   // şöbəsini. Read wherever a possessive is left before it, however short: arasında is arası
   // + nda, and adının adı + nın, though ara and ad are too short to lose their possessive.
   define mark_nCase as (
-    ('n' A 'd' 'n') or (A 'd' 'n') or ('n' I 'n') or (A 'n') or (I 'n')
+    ('n' A 'nd') or (A 'nd') or ('n' I 'n') or (A 'n') or (I 'n')
   )
   define possessive_shape as (
     ( I 'r' A 'l' ) or ( I (('s' test vowel) or test non-vowel) R2 )
