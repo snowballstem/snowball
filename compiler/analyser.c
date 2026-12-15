@@ -1129,7 +1129,8 @@ done_peeling: ;
                             "`among` with only empty string always matches\n");
                 } else {
                     // Insert a c_literalstring node at the start of (C)
-                    struct node * literalstring = new_node(a, c_literalstring);
+                    struct node * literalstring =
+                        new_node_at_line(a, c_literalstring, v[0].line_number);
                     literalstring->literalstring = v[0].b;
                     literalstring->right = p->left;
                     p->left = literalstring;
