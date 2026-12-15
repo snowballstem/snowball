@@ -386,7 +386,56 @@ baseline-create: generate
 baseline-diff:
 	@for d in $(ALL_CODE_DIRS) ; do diff -ru -x'*.o' -x'obj' -x'*.ppu' -x'*.class' -x'Cargo.lock' -x'target' $$d.$(BASELINE) $$d ; done
 
-.PHONY: all clean update_version everything generate baseline-create baseline-diff
+BENCH ?= bench
+
+BENCH_SUFFIX ?= $(shell git describe)
+
+# Run stemwords on the sample vocabulary under valgrind's cachegrind tool,
+# which counts simulated CPU cycles.  This won't exactly match a real CPU, but
+# different CPUs perform differently, and cachegrind has the significant
+# advantage that the answers are repeatable so you don't have to guess whether
+# an apparent improvement is just noice.
+#
+# The main limitation of this profiling is that the sample vocabularies won't
+# exercise the stemmers in the same way as indexing real text does because
+# words are either in the list or not, whereas word frequency Jin real text
+# tends to have a Zipf distribution, with some words being much more common
+# (e.g. "the" in English).  There's also a reverse correlation between word
+# length and frequency.  So you should not take the reported percentage
+# improvements here as being what real world use will actually see.  A real
+# indexer will also likely spend more time getting text to index.
+#
+# By default the results are tagged with `git describe`, but this can be
+# overridden by e.g.:
+#
+# make benchmark BENCH_SUFFIX=base
+#
+# Results are written to subdirectory `bench` by default, which can be
+# overridden with e.g.:
+#
+# make benchmark BENCH=benchmark-results
+benchmark: stemwords$(EXEEXT)
+	rm -f $(BENCH)/cachegrind.out.*.$(BENCH_SUFFIX)
+	mkdir -p $(BENCH)
+	for a in $(libstemmer_algorithms) ; do \
+	  if [ -f ../snowball-data/"$$a"/voc.txt.gz ] ; then \
+	    gzip -dc ../snowball-data/"$$a"/voc.txt.gz | \
+	      valgrind --tool=cachegrind --cache-sim=yes --branch-sim=yes \
+	      --cachegrind-out-file="$(BENCH)/cachegrind.out.$$a.$(BENCH_SUFFIX)" \
+	      $(RUN_STEMWORDS) -l "$$a" > /dev/null ; \
+	  else \
+	    valgrind --tool=cachegrind --cache-sim=yes --branch-sim=yes \
+	    --cachegrind-out-file="$(BENCH)/cachegrind.out.$$a.$(BENCH_SUFFIX)" \
+	    $(RUN_STEMWORDS) -l "$$a" > /dev/null < ../snowball-data/"$$a"/voc.txt ; \
+	  fi \
+	done
+
+benchmark-diff:
+	@for a in $(libstemmer_algorithms) ; do \
+	  ./cg_estimate $(BENCH)/cachegrind.out.$$a.* ; \
+	done
+
+.PHONY: all clean update_version everything generate baseline-create baseline-diff benchmark benchmark-diff
 
 $(STEMMING_DATA)/% $(STEMMING_DATA_ABS)/%:
 	@[ -f '$@' ] || { echo '$@: Test data not found'; echo 'Checkout the snowball-data repo as "$(STEMMING_DATA_ABS)"'; exit 1; }

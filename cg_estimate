@@ -1,0 +1,40 @@
+#!/usr/bin/perl
+# Calculate cycle estimates from cachegrind files, using the same formula
+# that kcachegrind uses.
+use strict;
+use warnings;
+use autodie;
+
+my $base;
+for my $file (@ARGV) {
+  open CGA, "cg_annotate --no-annotate \Q$file\E''|";
+
+  while (<CGA>) {
+      last if /^-- Summary/;
+  }
+  <CGA>;
+  my @fields = split /_+ /, <CGA>;
+  <CGA>;
+  my @values = split / \([0-9.]+\%\) /, <CGA>;
+  pop(@fields);
+  pop(@values);
+  my %v;
+  for (my $i = 0; $i < @fields; ++$i) {
+    my $v = $values[$i];
+    $v =~ s/,//g;
+    $v{$fields[$i]} = 0 + $v;
+    #print "$fields[$i] : [$v]\n";
+  }
+  my $Ir = $v{Ir};
+  my $L1m = $v{I1mr} + $v{D1mr} + $v{D1mw};
+  my $L2m = ($v{I2mr} // 0) + ($v{D2mr} // 0) + ($v{D2mw} // 0);
+  my $LLm = $v{ILmr} + $v{DLmr} + $v{DLmw};
+  my $Bm = $v{Bim} + $v{Bcm};
+  my $Ge = $v{Ge} // 0;
+  my $CEst = $Ir + 10 * $Bm + 10 * $L1m + 20 * $Ge + 100 * $L2m + 100 * $LLm;
+  $base //= $CEst;
+  printf "CEst:\t%7.2f%%\t", ($CEst/$base*100);
+  print "$CEst\t$file\n";
+  while (<CGA>) { }
+  close CGA;
+}
