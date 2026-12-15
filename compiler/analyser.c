@@ -748,8 +748,8 @@ static int compare_amongvec(const void *pv, const void *qv) {
 static int nodes_equivalent_(const struct node *p, const struct node *q);
 
 // Compares the two nodes (and sub-commands) but not ->right.  This is what we
-// want when checking to see if we can peel common initial commands off among
-// actions.
+// want when checking to see if we can hoist common initial commands from among
+// actions, or sink common final commands.
 static int nodes_only_equivalent(const struct node *p, const struct node *q) {
     if (p == q) return true;
     if (p == NULL || q == NULL) return false;
@@ -789,8 +789,8 @@ static void reduce_routine_references(struct node * p, int reduce_by) {
         if (p->type == c_call) {
             p->name->references -= reduce_by;
         }
-        // If we start peeling `among` then we need to handle adjusting
-        // reference counts here.
+        // If we start hoisting/sinking `among` then we need to handle
+        // adjusting reference counts here.
         assert(p->type != c_among);
         reduce_routine_references(p->left, reduce_by);
         reduce_routine_references(p->aux, reduce_by);
@@ -827,51 +827,53 @@ static struct node * make_among(struct analyser * a, struct node * p,
         starter->right = NULL;
     }
 
-    // Peel any common initial command(s) from actions and add them to the
-    // starter.
-    struct node ** peel_to = NULL;
-    while (true) {
+    // Hoist any common initial command(s) from actions, appending them to
+    // the starter.  Skip this for an among with only one literal string,
+    // since we refactor those below anyway.
+    struct node ** hoist_to = NULL;
+    if (literalstring_count > 1) while (true) {
         struct node * first = NULL;
         for (struct node * q = p->left; q; q = q->right) {
             if (q->type != c_bra) {
                 assert(q->type == c_literalstring);
                 if (q->left) {
-                    // Don't peel when there's an among function.
-                    goto done_peeling;
+                    // There's an among function which gets checked before
+                    // the action is run so we can't hoist anything.
+                    goto done_hoisting;
                 }
                 if (!q->right) {
                     // Implicit empty command.
-                    goto done_peeling;
+                    goto done_hoisting;
                 }
                 continue;
             }
             if (q->left == NULL) {
                 // Empty command: ()
-                goto done_peeling;
+                goto done_hoisting;
             }
             if (q->type == c_substring) {
                 // Merging `substring` nodes is only OK if we also merge the
                 // corresponding `among` nodes.  We could handle that but it
                 // seems unlikely to actually help any real world code.
-                goto done_peeling;
+                goto done_hoisting;
             }
             if (q->type == c_among) {
                 // This may be safe, but would need reduce_routine_references()
                 // to handle reducing usage counts for among functions.  Also
                 // seems unlikely to actually help any real world code.
-                goto done_peeling;
+                goto done_hoisting;
             }
             if (!first) {
                 first = q->left;
                 continue;
             }
             if (!nodes_only_equivalent(first, q->left)) {
-                goto done_peeling;
+                goto done_hoisting;
             }
         }
 
         if (!first) {
-            // No commands in this among so nothing to peel.
+            // No commands in this among so nothing to hoist.
             break;
         }
 
@@ -890,21 +892,90 @@ static struct node * make_among(struct analyser * a, struct node * p,
             reduce_routine_references(first, removed - 1);
         }
 
-        if (!peel_to) {
+        if (!hoist_to) {
             if (starter) {
                 assert(starter->type == c_bra);
-                peel_to = &(starter->left);
-                while (*peel_to) peel_to = &((*peel_to)->right);
+                hoist_to = &(starter->left);
+                while (*hoist_to) hoist_to = &((*hoist_to)->right);
             } else {
                 struct node * bra = new_node_at_line(a, c_bra, p->line_number);
-                peel_to = &(bra->left);
+                hoist_to = &(bra->left);
                 starter = bra;
             }
         }
-        *peel_to = first;
-        peel_to = &(first->right);
+        *hoist_to = first;
+        hoist_to = &(first->right);
     }
-done_peeling: ;
+done_hoisting: ;
+
+    struct node * dessert = NULL;
+    // Sink any common final command(s) from actions, prepending them to
+    // the "dessert" (c.f. "starter).  Skip this for an among with only one
+    // literal string, since we refactor those below anyway.
+    if (literalstring_count > 1) while (true) {
+        struct node * last = NULL;
+        for (struct node * q = p->left; q; q = q->right) {
+            if (q->type != c_bra) {
+                assert(q->type == c_literalstring);
+                // Note: We can't hoist when there's an among function but we
+                // can still sink.
+                if (!q->right) {
+                    // Implicit empty command.
+                    goto done_sinking;
+                }
+                continue;
+            }
+            if (q->left == NULL) {
+                // Empty command: ()
+                goto done_sinking;
+            }
+            if (q->type == c_among) {
+                // Merging `among` nodes is only OK if we also merge any
+                // corresponding `substring` nodes.  We could handle that but it
+                // seems unlikely to actually help any real world code.
+                goto done_sinking;
+            }
+            if (q->type == c_substring) {
+                // The program would probably need to be malformed for this to
+                // happen, but for consistency don't try to sunk `substring`.
+                goto done_sinking;
+            }
+            struct node * r = q->left;
+            while (r->right) r = r->right;
+            if (!last) {
+                last = r;
+                continue;
+            }
+            if (!nodes_only_equivalent(last, r)) {
+                goto done_sinking;
+            }
+        }
+
+        if (!last) {
+            // No commands in this among so nothing to sink.
+            break;
+        }
+
+        int removed = 0;
+        for (struct node * q = p->left; q; q = q->right) {
+            if (q->type != c_bra) {
+                assert(q->type == c_literalstring);
+                continue;
+            }
+            struct node ** r = &(q->left);
+            while ((*r)->right) r = &((*r)->right);
+            *r = NULL;
+            ++removed;
+        }
+
+        if (removed > 1) {
+            reduce_routine_references(last, removed - 1);
+        }
+
+        last->right = dessert;
+        dessert = last;
+    }
+done_sinking: ;
 
     int string_index = 0;
     for (struct node * q = p->left; q; q = q->right) {
@@ -1066,6 +1137,9 @@ done_peeling: ;
         // syntactically valid but is not a useful construct so we warn about
         // it.
 
+        // We should have skipped sinking above.
+        assert(!dessert);
+
         if (starter) {
             if (v[0].action == NULL) {
                 // substring ... among ( (Cs) S () )
@@ -1192,6 +1266,13 @@ done_peeling: ;
 
     if (a->amongs == NULL) a->amongs = x; else a->amongs_end->next = x;
     a->amongs_end = x;
+
+    if (dessert) {
+        struct node * bra = new_node_at_line(a, c_bra, p->line_number);
+        bra->left = p;
+        bra->left->right = dessert;
+        p = bra;
+    }
 
     return p;
 }

@@ -27,7 +27,8 @@ define stem
       literal 'qual'
     (
       literal 'e'
-      literal 'qu'
+      (
+        literal 'qu'
       literal 'al'
     and
       call LONGV
