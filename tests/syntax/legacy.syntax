@@ -8,7 +8,14 @@ define stem
     (
       substring
       (
+        (
+          next
+        [
         next
+        ]
+        => ch
+        <- ''
+        insert ch
       among
         literal 'a'
         literal 'e'
@@ -16,12 +23,6 @@ define stem
         literal 'o'
         literal 'u'
         (
-          [
-          next
-          ]
-          => ch
-          <- ''
-          insert ch
     (
       literal 'e'
       literal 'qual'

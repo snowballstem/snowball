@@ -745,7 +745,12 @@ static int compare_amongvec(const void *pv, const void *qv) {
 #define nodes_equivalent(P, Q) \
     ((P) == (Q) || ((P) && (Q) && nodes_equivalent_((P), (Q))))
 
-static int nodes_equivalent_(const struct node *p, const struct node *q) {
+static int nodes_equivalent_(const struct node *p, const struct node *q);
+
+// Compares the two nodes (and sub-commands) but not ->right.  This is what we
+// want when checking to see if we can peel common initial commands off among
+// actions.
+static int nodes_only_equivalent(const struct node *p, const struct node *q) {
     if (p == q) return true;
     if (p == NULL || q == NULL) return false;
 
@@ -772,7 +777,11 @@ static int nodes_equivalent_(const struct node *p, const struct node *q) {
         }
     }
 
-    return nodes_equivalent(p->right, q->right);
+    return true;
+}
+
+static int nodes_equivalent_(const struct node *p, const struct node *q) {
+    return nodes_only_equivalent(p, q) && nodes_equivalent(p->right, q->right);
 }
 
 static struct node * make_among(struct analyser * a, struct node * p,
@@ -780,7 +789,6 @@ static struct node * make_among(struct analyser * a, struct node * p,
                                 struct node * substring) {
     NEW(among, x);
     NEWVEC(amongvec, v, literalstring_count);
-    struct node * q = p->left;
     struct node * starter = NULL;
     struct amongvec * w0 = v;
     struct amongvec * w1 = v;
@@ -794,18 +802,81 @@ static struct node * make_among(struct analyser * a, struct node * p,
     x->v = v;
     x->shortest_size = INT_MAX;
 
-    if (q->type == c_bra) {
-        report_warning_location_line(a->tokeniser, q->line_number);
+    if (p->left->type == c_bra) {
+        report_warning_location_line(a->tokeniser, p->left->line_number);
         fprintf(stderr,
                 "among starter is a legacy feature - put starter code "
                 "between `substring` and `among` instead\n");
-        starter = q;
-        p->left = q = starter->right;
+        starter = p->left;
+        p->left = starter->right;
         starter->right = NULL;
     }
 
+    // Peel any common initial command(s) from actions and add them to the
+    // starter.
+    struct node ** peel_to = NULL;
+    while (true) {
+        struct node * first = NULL;
+        for (struct node * q = p->left; q; q = q->right) {
+            if (q->type != c_bra) {
+                assert(q->type == c_literalstring);
+                if (q->left) {
+                    // Don't peel when there's an among function.
+                    goto done_peeling;
+                }
+                if (!q->right) {
+                    // Implicit empty command.
+                    goto done_peeling;
+                }
+                continue;
+            }
+            if (q->left == NULL) {
+                // Empty command: ()
+                goto done_peeling;
+                break;
+            }
+            if (!first) {
+                first = q->left;
+                continue;
+            }
+            if (!nodes_only_equivalent(first, q->left)) {
+                goto done_peeling;
+                break;
+            }
+        }
+
+        if (!first) {
+            // No commands in this among so nothing to peel.
+            break;
+        }
+
+        for (struct node * q = p->left; q; q = q->right) {
+            if (q->type != c_bra) {
+                assert(q->type == c_literalstring);
+                continue;
+            }
+            q->left = q->left->right;
+        }
+
+        if (!peel_to) {
+            struct node * bra = new_node_at_line(a, c_bra, p->line_number);
+            if (starter) {
+                bra->left = starter;
+                while (starter->right) starter = starter->right;
+                peel_to = &starter->right;
+            } else {
+                peel_to = &bra->left;
+            }
+            starter = bra;
+        }
+        *peel_to = first;
+        first->right = NULL;
+        peel_to = &first->right;
+    }
+done_peeling: ;
+
     int string_index = 0;
-    while (q) {
+    for (struct node * q = p->left; q; q = q->right) {
         if (q->type == c_literalstring) {
             symbol * b = q->literalstring;
             w1->b = b;           /* pointer to case string */
@@ -866,7 +937,6 @@ static struct node * make_among(struct analyser * a, struct node * p,
                 w0++;
             }
         }
-        q = q->right;
     }
     if (w1-v != literalstring_count) {
         fprintf(stderr, "oh! %d %d\n", (int)(w1-v), literalstring_count);

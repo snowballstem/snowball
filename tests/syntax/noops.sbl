@@ -59,7 +59,7 @@ define stem as (
     ) delete
   )
 
-  [substring] among ( // All actions equivalent to `false`.
+  [substring] among ( // All non-empty actions equivalent to `false`.
     '0' (false)
     'a' (fail ())
     'b' (fail true)
@@ -79,6 +79,7 @@ define stem as (
     'D' ($(0 <= -1))
     'E' ($(0 >= 1))
     'F' ($(1 == 0))
+    '' ()
   )
 )
 

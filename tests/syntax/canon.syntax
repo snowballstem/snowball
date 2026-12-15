@@ -55,15 +55,15 @@ define stem
     [
     substring
     ]
-    among
-      literal 'a'
+    (
       (
         <- ''
         next
-      literal 'b'
-      (
-        <- ''
-        next
+      among
+        literal 'a'
+        (
+        literal 'b'
+        (
     >=
     # number 1
       name x

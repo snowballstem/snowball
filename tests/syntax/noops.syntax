@@ -142,3 +142,6 @@ define stem
       literal 'F'
       (
         false
+      literal ''
+      (
+    Function end
