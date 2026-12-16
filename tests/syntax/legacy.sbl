@@ -19,8 +19,16 @@ define stem as (
 
   // Regression tests for bug with starter in single-case among fixed in 3.3.0.
   among (
-    ('qual')
+     ('qual')
     'e'
+  )
+  among (
+    ('qual')
+    'e' ()
+  )
+  among (
+    ('qual')
+    'e' (true)
   )
   among (
     ('qu')
@@ -34,4 +42,12 @@ define stem as (
     ('qu')
     'e' LONGV (next)
   )
+
+  // An empty `among` starter is the same as no among starter.
+  among ( 'a' 'b' )
+  among ( () 'a' 'b' )
+  among ( () 'a' () 'b' )
+  among ( () 'a' 'b' () )
+  among ( (true) 'a' 'b' )
+  among ( (true) 'a' 'b' (true) )
 )

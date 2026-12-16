@@ -825,6 +825,8 @@ static struct node * make_among(struct analyser * a, struct node * p,
         starter = p->left;
         p->left = starter->right;
         starter->right = NULL;
+        // Check for empty starter, e.g. among (() 'a' 'b')
+        if (!starter->left) starter = NULL;
     }
 
     // Hoist any common initial command(s) from actions, appending them to

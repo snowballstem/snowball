@@ -27,6 +27,12 @@ define stem
       literal 'qual'
     (
       literal 'e'
+      literal 'qual'
+    (
+      literal 'e'
+      literal 'qual'
+    (
+      literal 'e'
       (
         literal 'qu'
       literal 'al'
@@ -42,4 +48,25 @@ define stem
         (
           literal 'qu'
         next
+    among
+      literal 'a'
+      literal 'b'
+    among
+      literal 'a'
+      literal 'b'
+    among
+      literal 'a'
+      (
+      literal 'b'
+    among
+      literal 'a'
+      literal 'b'
+      (
+    among
+      literal 'a'
+      literal 'b'
+    among
+      literal 'a'
+      literal 'b'
+      (
     Function end
