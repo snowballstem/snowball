@@ -318,8 +318,6 @@ define stem as (
     do (Lose_infix and measure)
     backwards (
             do (GE_removed set stemmed Step_1c)
-        )
-    backwards (
             do (Step_7 set stemmed )
             do (stemmed Step_6)
         )
