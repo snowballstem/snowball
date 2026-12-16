@@ -8,10 +8,12 @@
  * vowel-initial ending is restored (dəstəyi, avadanlığı). Verbs and derivational suffixes
  * are left alone.
  *
- * The input is one word, lower-cased with I as ı and İ as i.
+ * The input is one word, lower-cased the Azerbaijani way (I as ı, İ as i) or the generic way
+ * (I as i, İ as i or as i and a combining dot above).
  */
 
 routines (
+  prelude
   A I
   back_stem front_stem ai_stem ei_stem ou_stem round_front_stem
   R2 R4 R5 R_one possible_buffer n_buffer
@@ -40,6 +42,7 @@ stringdef o"    '{U+00F6}'  // LATIN SMALL LETTER O WITH DIAERESIS
 stringdef sc    '{U+015F}'  // LATIN SMALL LETTER S WITH CEDILLA
 stringdef u"    '{U+00FC}'  // LATIN SMALL LETTER U WITH DIAERESIS
 stringdef schwa '{U+0259}'  // LATIN SMALL LETTER SCHWA
+stringdef dot   '{U+0307}'  // COMBINING DOT ABOVE
 
 define vowel       'a{i}oue{schwa}i{o"}{u"}'
 define back_vowel  'a{i}ou'
@@ -62,8 +65,19 @@ define n_buffer_vowel '{i}ue{schwa}i{o"}{u"}'
 // The vowels after which a final k is written y before a vowel (çörək, çörəyi). Not e: a
 // word ending in -ey is a loanword whose y is its own (lisey, muzey). Not ö: ö keeps to a
 // word's first syllable but for compounds and a few words (bütöv, bənövşə), and no word of two
-// syllables or more ends in -ök (none of the sample vocabulary's 30,078 does).
+// syllables or more ends in -ök (none of the sample vocabulary's 30,223 does).
 define soft_vowel '{schwa}i{u"}'
+
+// Lower-cased the generic way, İ becomes i and a combining dot above (or just i), and I
+// becomes i where Azerbaijani has ı. The dot is dropped wherever it is (İran, SSRİ), and an
+// initial ı is read as i, so that a capitalised word has one stem however it was lower-cased.
+// Azerbaijani has hardly any words that begin with ı (işıq, ildırım and ilıq begin with i),
+// and of the rules that tell ı from i only vowel harmony can see an initial vowel, after a
+// stem of one syllable. An I later in a word in capitals (BAKI) is left as it comes.
+define prelude as (
+  do ( ['{i}'] <- 'i' )
+  do repeat goto ( 'i' ['{dot}'] delete )
+)
 
 define more_than_one_syllable_word as (
   test (loop 2 gopast vowel)
@@ -201,6 +215,7 @@ backwardmode (
 )
 
 define stem as (
+  do prelude
   unset vowel_ending
   more_than_one_syllable_word
   do mark_regions
