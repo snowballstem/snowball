@@ -1160,6 +1160,9 @@ done_sinking: ;
                 // substring ... among ( S ((Cs) C) )
                 assert(v[0].action->type == c_bra);
                 assert(starter->type == c_bra);
+                assert(starter->left);
+                // Remove (...) from single command starter.
+                if (starter->left->right == NULL) starter = starter->left;
                 starter->right = v[0].action->left;
                 v[0].action->left = starter;
             }
@@ -1255,6 +1258,8 @@ done_sinking: ;
     }
 
     if (starter) {
+        // Remove (...) from single command starter.
+        if (starter->left->right == NULL) starter = starter->left;
         starter->right = p;
         p = new_node_at_line(a, c_bra, starter->line_number);
         if (substring) {

@@ -33,8 +33,7 @@ define stem
       literal 'qual'
     (
       literal 'e'
-      (
-        literal 'qu'
+      literal 'qu'
       literal 'al'
     and
       call LONGV
@@ -45,8 +44,7 @@ define stem
       call LONGV
       (
         literal 'e'
-        (
-          literal 'qu'
+        literal 'qu'
         next
     among
       literal 'a'
