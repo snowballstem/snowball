@@ -1728,14 +1728,16 @@ static void generate_amongs(struct generator * g) {
     w(g, "case Operation is~+~N~M");
     for (struct among * x = g->analyser->amongs; x; x = x->next) {
         struct amongvec * v = x->v;
-        for (int i = 0; i < x->literalstring_count; i++) {
-            if (v[i].function != NULL) {
-                operation++;
-                g->I[2] = operation;
-                w(g, "when ~I2 =>~N~M   ");
-                write_varname(g, v[i].function);
-                w(g, " (Context_Type (Context), Result);~N~M");
-            }
+        if (x->used && !x->duplicate) {
+           for (int i = 0; i < x->literalstring_count; i++) {
+               if (v[i].function != NULL) {
+                   operation++;
+                   g->I[2] = operation;
+                   w(g, "when ~I2 =>~N~M   ");
+                   write_varname(g, v[i].function);
+                   w(g, " (Context_Type (Context), Result);~N~M");
+               }
+           }
         }
     }
     w(g, "when others =>~N~M");
