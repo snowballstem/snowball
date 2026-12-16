@@ -1,0 +1,9 @@
+// Test empty `among` errors.
+
+externals (stem)
+define stem as (
+  among ( )
+  // Just a starter counts as empty.
+  among ( ('starter') )
+  among ( () )
+)
