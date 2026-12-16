@@ -991,6 +991,7 @@ done_sinking: ;
             if (q->left) {
                 struct name * function = q->left->name;
                 w1->function = function;
+                w1->function_line_number = q->left->line_number;
                 ++function->uses_in_among;
                 check_routine_mode(a->tokeniser, function, direction);
                 if (function->among_index == 0) {
@@ -1001,6 +1002,7 @@ done_sinking: ;
             } else {
                 w1->function = NULL;
                 w1->function_index = 0;
+                w1->function_line_number = 0;
                 if (w1->size == 0) {
                     // This among contains the empty string without a gating
                     // function so it will always match.
@@ -1231,8 +1233,9 @@ done_sinking: ;
             // If there's an among function, convert the action to:
             //
             // FUNC and C
-            struct node * and_node = new_node(a, c_and);
-            and_node->left = new_node(a, c_call);
+            struct node * and_node = new_node_at_line(a, c_and, p->line_number);
+            and_node->left =
+                new_node_at_line(a, c_call, v[0].function_line_number);
             and_node->left->name = v[0].function;
             and_node->left->right = p;
             p = and_node;

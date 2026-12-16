@@ -295,6 +295,7 @@ struct amongvec {
     // among_var value for this case (starts from 1, or -1 for empty action).
     int result;
     int line_number; /* for diagnostics */
+    int function_line_number; /* for diagnostics */
     int function_index; /* 1-based */
     // 0-based index giving order of strings in source.  Used for stable
     // sorting of amongvec entries and -coverage.
