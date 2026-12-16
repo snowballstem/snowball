@@ -1463,15 +1463,15 @@ static void generate_member_decls(struct generator * g) {
 }
 
 static void generate_among_decls(struct generator * g) {
-    struct among *a = g->analyser->amongs;
-    if (a == NULL) return;
+    if (g->analyser->amongs == NULL) return;
 
     w(g, "~Mprivate~N~+");
 
-    while (a != NULL) {
-        g->I[0] = a->number;
-        w(g, "~Ma_~I0 : Array Of TAmong;~N");
-        a = a->next;
+    for (struct among * x = g->analyser->amongs; x != NULL; x = x->next) {
+        if (!x->duplicate) {
+            g->I[0] = x->number;
+            w(g, "~Ma_~I0 : Array Of TAmong;~N");
+        }
     }
 
     w(g, "~-");
