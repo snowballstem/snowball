@@ -1,0 +1,5 @@
+stringescapes {}
+externals (stem)
+groupings (letters)
+define letters 'a' - '{U+10061}'
+define stem as letters

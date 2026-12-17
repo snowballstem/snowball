@@ -10,7 +10,7 @@
 #define SNOWBALL_VERSION "3.2.1"
 
 typedef unsigned char byte;
-typedef unsigned short symbol;
+typedef int symbol;
 
 #define MALLOC check_malloc
 #define FREE check_free

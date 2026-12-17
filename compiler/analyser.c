@@ -2057,15 +2057,9 @@ handle_rel_op: ;
 }
 
 static int next_symbol(const symbol * p, int i, symbol * W, int utf8) {
-    if (utf8) {
-        int ch;
-        int j = get_utf8(p, i, & ch);
-        *W = ch;
-        return j;
-    } else {
-        *W = p[i];
-        return 1;
-    }
+    if (utf8) return get_utf8(p, i, W);
+    *W = p[i];
+    return 1;
 }
 
 static symbol * alter_grouping(symbol * p, const symbol * q, int style, int utf8) {
