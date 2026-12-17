@@ -324,8 +324,8 @@ backwardmode (
   // --- Verb step.
   define Stem_Verb as (
     (
-      // Participle + person/aux clitic tails
       [substring] among (
+        // Participle + person/aux clitic tails
         '{alef}{ye}{dal}'
         '{alef}{ye}{mim}'
         '{alef}{nun}{dal}'
@@ -335,22 +335,11 @@ backwardmode (
         '{ye}{dal}'
         '{ye}{mim}'
             (R1 delete)
-      )
-    ) or (
-      [substring] among (
-        // Generic person and singular/plural endings — only when a verb cue is active
-        '{alef}{nun}{dal}'  // -AND
-        '{ye}{dal}'         // -ID
-        '{ye}{mim}'         // -IM
-        '{alef}{mim}'       // -AM
-        '{dal}'             // -D
-        '{mim}'             // -M
-            ( remove_verb_person_endings R1 delete )
 
         // Specific past-3sg stem fixes
         '{re}{fe}{te}{mim}'
         '{re}{fe}{te}{ye}'
-        // These two are handled by the among above, with the result we want.
+        // These two are handled above, with the result we want.
         // '{re}{fe}{te}{ye}{mim}'
         // '{re}{fe}{te}{ye}{dal}'
             (<- '{re}{fe}{te}')
@@ -363,6 +352,18 @@ backwardmode (
             (not atlimit <-'{dal}' set remove_verb_person_endings)
         '{te}{heh}'         // past part. -teh
             (not atlimit <-'{te}'  set remove_verb_person_endings)
+      )
+    ) or (
+      remove_verb_person_endings
+      [substring] among (
+        // Generic person and singular/plural endings — only when a verb cue is active
+        '{alef}{nun}{dal}'  // -AND
+        '{ye}{dal}'         // -ID
+        '{ye}{mim}'         // -IM
+        '{alef}{mim}'       // -AM
+        '{dal}'             // -D
+        '{mim}'             // -M
+            ( R1 delete )
       )
     )
   )
