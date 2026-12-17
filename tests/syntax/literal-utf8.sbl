@@ -1,0 +1,7 @@
+stringescapes {}
+externals (stem)
+define stem as (
+  '{U+1F600}'
+  $(cursor == sizeof '{U+1F600}')
+  $(len == lenof '{U+1F600}')
+)

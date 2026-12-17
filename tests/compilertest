@@ -34,7 +34,11 @@ echo "1..$#"
 for t ; do
   b=`echo "$t"|sed 's/\.sbl$//'`
   f=
-  if $SNOWBALL -syntax "$t" 2> tmp.stderr > tmp.syntax ; then
+  case "$t" in
+    *-utf8.sbl) encoding=-utf8 ;;
+    *) encoding= ;;
+  esac
+  if $SNOWBALL $encoding -syntax "$t" 2> tmp.stderr > tmp.syntax ; then
     if [ -f "$b.stderr" ] ; then
       if ! diff "$b.stderr" tmp.stderr ; then
         f="stderr output not as expected"

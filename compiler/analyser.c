@@ -443,7 +443,7 @@ static struct node * read_AE(struct analyser * a, struct name * assigned_to, int
                 // UTF-8.
                 symbol * b = p->literalstring;
                 int dummy;
-                for (int i = 0; i < SIZE(b); i += get_utf8(b + i, &dummy)) {
+                for (int i = 0; i < SIZE(b); i += get_utf8(b, i, &dummy)) {
                     ++result;
                 }
             } else {
@@ -2056,14 +2056,14 @@ handle_rel_op: ;
     }
 }
 
-static int next_symbol(const symbol * p, symbol * W, int utf8) {
+static int next_symbol(const symbol * p, int i, symbol * W, int utf8) {
     if (utf8) {
         int ch;
-        int j = get_utf8(p, & ch);
+        int j = get_utf8(p, i, & ch);
         *W = ch;
         return j;
     } else {
-        *W = *p;
+        *W = p[i];
         return 1;
     }
 }
@@ -2073,14 +2073,14 @@ static symbol * alter_grouping(symbol * p, const symbol * q, int style, int utf8
     if (style == c_plus) {
         while (j < SIZE(q)) {
             symbol W;
-            int width = next_symbol(q + j, &W, utf8);
+            int width = next_symbol(q, j, &W, utf8);
             p = add_symbol_to_b(p, W);
             j += width;
         }
     } else {
         while (j < SIZE(q)) {
             symbol W;
-            int width = next_symbol(q + j, &W, utf8);
+            int width = next_symbol(q, j, &W, utf8);
             for (int i = 0; i < SIZE(p); i++) {
                 if (p[i] == W) {
                     memmove(p + i, p + i + 1, (SIZE(p) - i - 1) * sizeof(symbol));
@@ -2171,11 +2171,11 @@ static void read_define_grouping(struct analyser * a, struct name * q) {
                     int i = 0;
                     while (i < SIZE(t->b)) {
                         symbol ch_i;
-                        int width_i = next_symbol(t->b + i, &ch_i, utf8);
+                        int width_i = next_symbol(t->b, i, &ch_i, utf8);
                         int j = 0;
                         while (j < i) {
                             symbol ch_j;
-                            int width_j = next_symbol(t->b + j, &ch_j, utf8);
+                            int width_j = next_symbol(t->b, j, &ch_j, utf8);
                             if (ch_i == ch_j) {
                                 report_warning_location(t);
                                 fprintf(stderr, "Duplicate character in grouping: ");

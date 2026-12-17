@@ -1,0 +1,10 @@
+define stem
+  (
+    literal '😀'
+    ==
+    # number 4
+      cursor
+    ==
+    # number 1
+      len
+    Function end
