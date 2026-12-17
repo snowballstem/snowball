@@ -159,23 +159,23 @@ backwardmode (
 
     define Step_4 as
     (
-        (   [substring] among (
-                'ioneel'  (R1 <-'ie')
-                'atief'   (R1 <-'eer')
-                'baar'    (R1 delete)
-                'naar'    (R1 V <-'n')
-                'laar'    (R1 V <-'l')
-                'raar'    (R1 V <-'r')
-                'tant'    (R1 <-'teer')
+        (   setlimit tomark p1 for ([substring]) among (
+                'ioneel'  (<-'ie')
+                'atief'   (<-'eer')
+                'baar'    (delete)
+                'naar'    (V <-'n')
+                'laar'    (V <-'l')
+                'raar'    (V <-'r')
+                'tant'    (<-'teer')
                 'lijker'
-                'lijkst'  (R1 <-'lijk')
+                'lijkst'  (<-'lijk')
                 'achtig'
                 'achtiger'
-                'achtigst'(R1 delete)
+                'achtigst'(delete)
                 'eriger'
                 'erigst'
                 'erig'
-                'end'     (R1 C delete lengthen_V)
+                'end'     (C delete lengthen_V)
             )
         )
         or
