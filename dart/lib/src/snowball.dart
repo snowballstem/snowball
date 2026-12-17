@@ -167,7 +167,9 @@ class SnowballProgram {
 
   bool eq_s_b(String s) {
     if (cursor - limit_backward < s.length) return false;
-    if (!current.substring(0, cursor).endsWith(s)) return false;
+    // Dart's String.endsWith() doesn't take an index, but we can
+    // use startsWith() in a somewhat devious way instead.
+    if (!current.startsWith(s, cursor - s.length)) return false;
     cursor -= s.length;
     return true;
   }
