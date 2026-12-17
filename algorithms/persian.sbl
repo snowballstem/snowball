@@ -98,7 +98,6 @@ routines (
   // Noun tier (HPS categories)
   AN_Exception
   Irregular_Noun
-  GI_After_NR
   Stem_Noun_or_Adjective
   Stem_Verb
 )
@@ -257,21 +256,11 @@ backwardmode (
     )
   )
 
-  // --- -GI after nun or re: remove only the ye.  In farhangi, ahangi and
-  //     bozorgi the gaf belongs to the word (farhang, ahang, bozorg), and
-  //     deleting all of -GI left farhan, ahan (iron) and bozor.  This runs
-  //     outside the setlimit below because the nun or re can sit before p1
-  //     (ahangi).  As before, the whole -GI must be in R1.
-  define GI_After_NR as (
-    ['{ye}'] '{gaf}' R1 ('{nun}' or '{re}') delete
-  )
-
   // --- Noun/Adjective step.
   define Stem_Noun_or_Adjective as (
     Irregular_Noun or
-    GI_After_NR or
-    setlimit tomark p1 for (
-      [substring] among (
+    ( setlimit tomark p1 for ([substring])
+      among (
         // Noun possessive suffixes
         '{alef}{mim}'       (delete) // -AM
         '{alef}{shin}'      (delete) // -ASH
@@ -305,13 +294,22 @@ backwardmode (
         // Other derivational noun endings (conservative set).
         '{gaf}{alef}{heh}'  (delete) // -GAH
         '{be}{alef}{nun}'   (delete) // -BAN
-        '{gaf}{ye}'         (delete) // -GI (abstract noun)
+        '{gaf}{ye}' (                // -GI (abstract noun)
+            // -GI after nun or re: remove only the ye.  In farhangi, ahangi
+            // and bozorgi the gaf belongs to the word (farhang, ahang,
+            // bozorg), and deleting all of -GI would leave farhan, ahan (iron)
+            // and bozor.  Note that the {nun}/{re} doesn't need to be in R1.
+            among (
+              '{nun}' '{re}'  (<- '{gaf}')
+              ''              (delete)
+            )
+        )
         '{ye}{te}'          (delete) // -YAT
         '{ye}{ye}'          (delete) // -YY (double Y; also adj. relative -Y)
 
         // Adjective: comparative/superlative (HPS).
         '{te}{re}{ye}{nun}' (delete) // -TARIN
-        '{te}{re}'          (not atlimit delete) // -TAR
+        '{te}{re}'          ($(cursor != p1) delete) // -TAR
 
         // Adjective derivational endings (HPS list + common variants).
         '{alef}{nun}{heh}'  (delete) // -ANE
