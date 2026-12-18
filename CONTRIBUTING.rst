@@ -25,6 +25,28 @@ Name the branch the same for at least `snowball` and `snowball-data` and push
 to `snowball-data` first, then the CI should use your new vocabulary list when
 running the testsuite.
 
+Tokenisation
+------------
+
+Snowball can be used to build a system specifically for indexing texts written
+in a particular language, but an important (and probably more common) use case
+is a cross-language system.  Ideally a new stemmer should be almost no effort
+to add to such a system, so we want to try to avoid a new stemmer needing
+custom per-language preprocessing or postprocessing.
+
+For example, originally the documentation for our Russian stemmer had a note
+that the rarely used letter *ё* was assumed to be mapped to *е*.  Rather than
+expect this preprocessing step, we changed the stemmer to do this mapping.
+
+In particular, we have on-going projects to improve handling of apostrophes
+and hyphens across the stemmers (apostrophes are handled fairly well now;
+hyphens are more at the planning stage).  Please update these issues with
+information about if/how these characters are used by the language your new
+stemmer is for, and what if anything your stemmer does to handle them:
+
+* Apostrophes: https://github.com/snowballstem/snowball/issues/187
+* Hyphens: https://github.com/snowballstem/snowball/issues/282
+
 snowball repo
 -------------
 
