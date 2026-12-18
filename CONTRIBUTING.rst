@@ -156,16 +156,10 @@ The mechanics of adding the algorithm description are:
 
 * Add a news entry to `index.tt`.
 
-* Add the new stemmer to the online demo.  Assuming you have checkouts of the
-  `snowball`, `snowball-data` and `snowball-website` repos in sibling
-  directories:
-
-  * run `make check_js` in the `snowball` repo
-  * run `./update-js`
-  * add the new stemmer to git with: `git add js/*-stemmer.js`
-  * if the new language is written right-to-left (RTL) then add it to the check
-    in `demo.tt` (search for `rtl` to find the place to change.)
-  * `git commit`.
+* If the new language is written right-to-left (RTL) then add it to the check
+  in `demo.tt` (search for `rtl` to find the place to change).  Don't worry
+  about updating the demo for your new stemmer - that process is now automated
+  as part of building the website.
 
 Adding a new programming language generator
 ===========================================
