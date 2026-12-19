@@ -43,7 +43,12 @@ for lang in langs:
     # Remove them here or submit them to https://github.com/pypa/trove-classifiers
     if lang in (
             'earlymodernenglish',
+            # Requested in https://github.com/pypa/trove-classifiers/pull/246:
+            'albanian',
+            'azerbaijani',
+            'kazakh',
             'sesotho',
+            'tagalog',
             ):
         continue
 
