@@ -1,0 +1,76 @@
+// Korean stemming for single NFC words.
+// The penultimate syllable filters out unlikely bases before exact matching.
+// In backwards mode, atlimit prevents a matching suffix from changing a
+// longer word. Sparse Hangul alternatives avoid large wide-character tables.
+externals ( stem )
+stringescapes {}
+groupings ( nounbase verbbase )
+define nounbase '{U+AC04}{U+ACC4}{U+ACFC}{U+AD00}{U+AD50}{U+AD6C}{U+AD6D}{U+AE00}{U+AF43}{U+B208}{U+B298}{U+B2C8}{U+B2D8}{U+B2E4}{U+B77C}{U+B78C}{U+B791}{U+B984}{U+B9AC}{U+B9D0}{U+BB34}{U+BB3C}{U+BC1C}{U+BC25}{U+BCF4}{U+BD80}{U+C0AC}{U+C0C9}{U+C0DD}{U+C220}{U+C2A4}{U+C2DC}{U+C2DD}{U+C545}{U+C5B4}{U+C6B8}{U+C6D0}{U+C720}{U+C721}{U+C744}{U+C74C}{U+C774}{U+C77C}{U+C7A5}{U+C81C}{U+C871}{U+C9C0}{U+C9D1}{U+CC28}{U+CC45}{U+D130}{U+D559}{U+D654}{U+D68C}{U+D76C}'
+define verbbase '{U+B2C8}{U+B2E4}{U+B2F5}{U+B3D5}{U+B77C}{U+B790}{U+B824}{U+B838}{U+B974}{U+B9AC}{U+BA39}{U+BCF4}{U+BD10}{U+BD24}{U+BE60}{U+BED0}{U+BEE4}{U+C058}{U+C544}{U+C558}{U+C5B4}{U+C5C8}{U+C608}{U+C640}{U+C654}{U+C6B0}{U+C6CC}{U+C6E0}{U+C73C}{U+C77D}{U+C791}{U+C88B}{U+C918}{U+C92C}{U+C9C0}{U+D558}{U+D55C}{U+D574}{U+D588}'
+
+define stem as backwards (
+    do (
+        ( test ( next nounbase ) (
+            ( [ ( '{U+AC00}' or '{U+B97C}' ) ] ( '{U+ACE0}{U+C591}{U+C774}' or '{U+D55C}{U+AD6D}{U+C5B4}' or '{U+C790}{U+B3D9}{U+CC28}' or '{U+AC15}{U+C544}{U+C9C0}' or
+                '{U+CEF4}{U+D4E8}{U+D130}' or '{U+B370}{U+C774}{U+D130}' or '{U+C5B4}{U+BA38}{U+B2C8}' or '{U+C544}{U+BC84}{U+C9C0}' or
+                '{U+C11C}{U+C6B8}{U+C2DC}' or '{U+D559}{U+AD50}' or '{U+C0AC}{U+ACFC}' or '{U+C6B0}{U+B9AC}' or
+                '{U+C800}{U+D76C}' or '{U+B108}{U+D76C}' or '{U+B098}{U+BB34}' or '{U+CE5C}{U+AD6C}' or
+                '{U+BC14}{U+B2E4}' or '{U+C6B0}{U+C720}' or '{U+C544}{U+C774}' or '{U+B274}{U+C2A4}' or
+                '{U+B2E8}{U+C5B4}' or '{U+C5B8}{U+C5B4}' or '{U+C815}{U+BCF4}' or '{U+C601}{U+D654}' or
+                '{U+D68C}{U+C0AC}' or '{U+B098}{U+B77C}' or '{U+C0AC}{U+D68C}' or '{U+BB38}{U+D654}' or
+                '{U+C138}{U+ACC4}' or '{U+B3C4}{U+C2DC}' or '{U+BB38}{U+C81C}' or '{U+C815}{U+BD80}' ) atlimit delete ) or
+            ( [ ( '{U+B97C}' ) ] ( '{U+ACBD}{U+C81C}' or '{U+C5ED}{U+C0AC}' or '{U+C5F0}{U+AD6C}' ) atlimit delete ) or
+            ( [ ( '{U+C774}' or '{U+C744}' ) ] ( '{U+C120}{U+C0DD}{U+B2D8}' or '{U+B3C4}{U+C11C}{U+AD00}' or '{U+D55C}{U+AD6D}{U+B9D0}' or '{U+BD80}{U+BAA8}{U+B2D8}' or
+                '{U+D68C}{U+C0AC}{U+C6D0}' or '{U+D559}{U+C0DD}' or '{U+B9C8}{U+C744}' or '{U+C11C}{U+C6B8}' or
+                '{U+C0AC}{U+B78C}' or '{U+C0AC}{U+B791}' or '{U+D55C}{U+AD6D}' or '{U+D55C}{U+AE00}' or
+                '{U+AC80}{U+C0C9}' or '{U+BB38}{U+C7A5}' or '{U+C74C}{U+C545}' or '{U+C2DC}{U+AC04}' or
+                '{U+C624}{U+B298}' or '{U+B0B4}{U+C77C}' or '{U+C74C}{U+C2DD}' or '{U+AC00}{U+C871}' or
+                '{U+D558}{U+B298}' or '{U+B9C8}{U+C74C}' or '{U+C774}{U+B984}' or '{U+B300}{U+D559}' or
+                '{U+AE30}{U+C220}' or '{U+AC1C}{U+BC1C}' or '{U+AD50}{U+C721}' or '{U+C2DC}{U+C7A5}' or
+                '{U+C815}{U+CC45}' or '{U+CC45}' or '{U+C9D1}' or '{U+BC25}' or
+                '{U+AF43}' or '{U+B208}' ) atlimit delete ) or
+            ( [ ( '{U+C744}' ) ] ( '{U+BB3C}' ) atlimit delete )
+        ) )
+        or
+        ( test ( next verbbase ) (
+            ( [ ( '{U+C5C8}{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+C5C8}{U+C9C0}{U+B9CC}' or '{U+C5C8}{U+C5B4}{U+C694}' or '{U+C5C8}{U+B2E4}{U+ACE0}' or
+                '{U+C5C8}{U+C73C}{U+BA74}' or '{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+C73C}{U+B2C8}{U+AE4C}' or '{U+C5C8}{U+B2E4}' or
+                '{U+C5C8}{U+ACE0}' or '{U+C5C8}{U+C9C0}' or '{U+C5B4}{U+C11C}' or '{U+C5B4}{U+C694}' or
+                '{U+C5B4}{U+B3C4}' or '{U+C73C}{U+BA74}' or '{U+ACE0}' ) ] ( '{U+BA39}' or '{U+C77D}' ) atlimit <- '{U+B2E4}' ) or
+            ( [ ( '{U+C558}{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+C558}{U+C9C0}{U+B9CC}' or '{U+C558}{U+C5B4}{U+C694}' or '{U+C558}{U+B2E4}{U+ACE0}' or
+                '{U+C558}{U+C73C}{U+BA74}' or '{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+C73C}{U+B2C8}{U+AE4C}' or '{U+C558}{U+B2E4}' or
+                '{U+C558}{U+ACE0}' or '{U+C558}{U+C9C0}' or '{U+C544}{U+C11C}' or '{U+C544}{U+C694}' or
+                '{U+C544}{U+B3C4}' or '{U+C73C}{U+BA74}' or '{U+C740}' or '{U+AC8C}' ) ] ( '{U+C88B}' or '{U+C791}' ) atlimit <- '{U+B2E4}' ) or
+            ( [ ( '{U+B294}' ) ] ( '{U+BA39}' or '{U+C77D}' ) atlimit <- '{U+B2E4}' ) or
+            ( [ ( '{U+ACE0}' ) ] ( '{U+C88B}' ) atlimit <- '{U+B2E4}' ) or
+            ( [ ( '{U+D588}{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+D588}{U+C9C0}{U+B9CC}' or '{U+D588}{U+C5B4}{U+C694}' or '{U+D588}{U+B2E4}{U+ACE0}' or
+                '{U+D588}{U+C73C}{U+BA74}' or '{U+D569}{U+B2C8}{U+B2E4}' or '{U+D588}{U+B2E4}' or '{U+D588}{U+ACE0}' or
+                '{U+D588}{U+C9C0}' or '{U+D574}{U+C11C}' or '{U+D574}{U+C694}' or '{U+D574}{U+B3C4}' or
+                '{U+D55C}{U+B2E4}' or '{U+D558}{U+ACE0}' or '{U+D558}{U+BA74}' or '{U+D558}{U+B294}' ) ] ( '{U+ACF5}{U+BD80}' or '{U+AC80}{U+C0C9}' or '{U+AC1C}{U+BC1C}' or '{U+C6B4}{U+B3D9}' or
+                '{U+C0AC}{U+C6A9}' or '{U+C2DC}{U+C791}' or '{U+C124}{U+BA85}' or '{U+C5F0}{U+AD6C}' or
+                '{U+C0AC}{U+B791}' or '{U+D544}{U+C694}' or '{U+D655}{U+C778}' or '{U+C900}{U+BE44}' or
+                '{U+AE30}{U+B85D}' or '{U+BC1C}{U+D45C}' or '{U+B3C4}{U+CC29}' or '{U+ACB0}{U+C815}' or
+                '{U+C77C}' ) atlimit <- '{U+D558}{U+B2E4}' ) or
+            ( [ ( '{U+D588}{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+D588}{U+C9C0}{U+B9CC}' or '{U+D588}{U+C5B4}{U+C694}' or '{U+D588}{U+B2E4}{U+ACE0}' or
+                '{U+D588}{U+C73C}{U+BA74}' or '{U+D569}{U+B2C8}{U+B2E4}' or '{U+D588}{U+B2E4}' or '{U+D588}{U+ACE0}' or
+                '{U+D588}{U+C9C0}' or '{U+D55C}{U+B2E4}' or '{U+D558}{U+B294}' ) ]  atlimit <- '{U+D558}{U+B2E4}' ) or
+            ( [ ( '{U+BCF4}{U+C558}{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+BD24}{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+BCF4}{U+C558}{U+C5B4}{U+C694}' or '{U+BD24}{U+C5B4}{U+C694}' or
+                '{U+BCF4}{U+C558}{U+B2E4}' or '{U+BCF4}{U+C544}{U+C694}' or '{U+BCF4}{U+B294}' or '{U+BD24}{U+B2E4}' or
+                '{U+BD10}{U+C694}' ) ]  atlimit <- '{U+BCF4}{U+B2E4}' ) or
+            ( [ ( '{U+C8FC}{U+C5C8}{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+C92C}{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+C8FC}{U+C5C8}{U+C5B4}{U+C694}' or '{U+C92C}{U+C5B4}{U+C694}' or
+                '{U+C8FC}{U+C5C8}{U+B2E4}' or '{U+C8FC}{U+C5B4}{U+C694}' or '{U+C92C}{U+B2E4}' or '{U+C918}{U+C694}' ) ]  atlimit <- '{U+C8FC}{U+B2E4}' ) or
+            ( [ ( '{U+C608}{U+BEE4}{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+C608}{U+BEE4}{U+C5B4}{U+C694}' or '{U+C608}{U+C058}{U+ACE0}' or '{U+C608}{U+C058}{U+BA74}' or
+                '{U+C608}{U+C058}{U+AC8C}' or '{U+C608}{U+BEE4}{U+B2E4}' or '{U+C608}{U+BED0}{U+C694}' or '{U+C608}{U+C05C}' ) ]  atlimit <- '{U+C608}{U+C058}{U+B2E4}' ) or
+            ( [ ( '{U+BE68}{U+B790}{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+BE68}{U+B790}{U+C5B4}{U+C694}' or '{U+BE60}{U+B974}{U+ACE0}' or '{U+BE60}{U+B974}{U+BA74}' or
+                '{U+BE60}{U+B974}{U+AC8C}' or '{U+BE68}{U+B790}{U+B2E4}' or '{U+BE68}{U+B77C}{U+C694}' or '{U+BE60}{U+B978}' ) ]  atlimit <- '{U+BE60}{U+B974}{U+B2E4}' ) or
+            ( [ ( '{U+B3C4}{U+C654}{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+B3C4}{U+C654}{U+C5B4}{U+C694}' or '{U+B3C4}{U+C6B0}{U+BA74}' or '{U+B3C4}{U+C654}{U+B2E4}' or
+                '{U+B3C4}{U+C640}{U+C694}' or '{U+B3D5}{U+ACE0}' ) ]  atlimit <- '{U+B3D5}{U+B2E4}' ) or
+            ( [ ( '{U+BAB0}{U+B790}{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+BAB0}{U+B790}{U+C5B4}{U+C694}' or '{U+BAA8}{U+B974}{U+ACE0}' or '{U+BAA8}{U+B974}{U+BA74}' or
+                '{U+BAA8}{U+B974}{U+B294}' or '{U+BAB0}{U+B790}{U+B2E4}' or '{U+BAB0}{U+B77C}{U+C694}' ) ]  atlimit <- '{U+BAA8}{U+B974}{U+B2E4}' ) or
+            ( [ ( '{U+B2EC}{U+B838}{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+B2EC}{U+B838}{U+C5B4}{U+C694}' or '{U+B2EC}{U+B9AC}{U+ACE0}' or '{U+B2EC}{U+B9AC}{U+BA74}' or
+                '{U+B2EC}{U+B9AC}{U+B294}' or '{U+B2EC}{U+B838}{U+B2E4}' or '{U+B2EC}{U+B824}{U+C694}' ) ]  atlimit <- '{U+B2EC}{U+B9AC}{U+B2E4}' ) or
+            ( [ ( '{U+C544}{U+B984}{U+B2E4}{U+C6E0}{U+C2B5}{U+B2C8}{U+B2E4}' or '{U+C544}{U+B984}{U+B2E4}{U+C6E0}{U+C5B4}{U+C694}' or '{U+C544}{U+B984}{U+B2E4}{U+C6B0}{U+BA74}' or '{U+C544}{U+B984}{U+B2E4}{U+C6E0}{U+B2E4}' or
+                '{U+C544}{U+B984}{U+B2E4}{U+C6CC}{U+C694}' or '{U+C544}{U+B984}{U+B2E4}{U+C6B4}' or '{U+C544}{U+B984}{U+B2F5}{U+ACE0}' ) ]  atlimit <- '{U+C544}{U+B984}{U+B2F5}{U+B2E4}' )
+        ) )
+    )
+)
