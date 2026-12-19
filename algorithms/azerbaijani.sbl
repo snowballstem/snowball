@@ -87,9 +87,7 @@ define mark_regions as (
   $p2 = limit
   $p4 = limit
   $p5 = limit
-  do (hop 2 setmark p2)
-  do (hop 4 setmark p4)
-  do (hop 5 setmark p5)
+  do (hop 2 setmark p2 hop 2 setmark p4 hop 1 setmark p5)
   $protect = 0
   do protected_stem
   do ( $p2 < protect $p2 = protect )
