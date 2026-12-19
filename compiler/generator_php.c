@@ -51,7 +51,7 @@ static void write_literal_string(struct generator * g, const symbol * p) {
     write_char(g, '"');
     while (i < SIZE(p)) {
         int ch;
-        i += get_utf8(p + i, &ch);
+        i += get_utf8(p, i, &ch);
         if (32 <= ch && ch < 127) {
             if (ch == '\"' || ch == '\\' || ch == '$') write_char(g, '\\');
             write_char(g, ch);

@@ -74,7 +74,7 @@ next_outer: ;
     while (i < SIZE(s)) {
         int ch;
         if (g->options->encoding == ENC_UTF8) {
-            i += get_utf8(s + i, &ch);
+            i += get_utf8(s, i, &ch);
         } else {
             ch = s[i++];
         }
