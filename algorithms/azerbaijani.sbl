@@ -89,10 +89,14 @@ define mark_regions as (
   $p5 = limit
   do (hop 2 setmark p2 hop 2 setmark p4 hop 1 setmark p5)
   $protect = 0
-  do protected_stem
-  do ( $p2 < protect $p2 = protect )
-  do ( $p4 < protect $p4 = protect )
-  do ( $p5 < protect $p5 = protect )
+  do (
+    protected_stem
+    setmark protect
+    // If p2 < p4 and p4 < p5, so p4 can only be < protect if p2 is, etc.
+    $p2 < protect $p2 = protect
+    $p4 < protect $p4 = protect
+    $p5 < protect $p5 = protect
+  )
 )
 
 // Words whose own last letters read as an ending. No ending is taken from inside them, so
@@ -102,7 +106,6 @@ define protected_stem as (
     'qaraba{g~}'
     't{u"}rkiy{schwa}'
   )
-  setmark protect
 )
 
 backwardmode (
