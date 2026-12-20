@@ -170,9 +170,18 @@ The mechanics of adding the algorithm description are:
   existing `stemmer.tt` files for other algorithms for how to use these
   macros.
 
-* If you have a stopword list, add that as `stop.txt` in your new subdirectory.
-  The `generate` script checks if such a file exists and if it does a link to
-  it is automatically added.
+* Optional: If you have a stopword list, add that as `stop.txt` in your new
+  subdirectory.  The `generate` script checks if such a file exists and if it
+  does a link to it is automatically added.
+
+  One potential issue with stopword lists is cases where a stopword has another
+  meaning - some English examples: "can" is also a metal container, "may" is
+  also a month, "will" is a legal document saying how to deal with a deceased
+  person's estate, "might" also means "power", "must" is the fruit juice that's
+  fermented to make wine, "us" is an abbreviation for United States (at least
+  if stopping happens after case folding).  Please review your list with this
+  in mind.  It's better not to include a stopword than for a search system to
+  remove a word which may carry useful meaning.
 
 * Link to your new `stemmer.tt` from `algorithms/index.tt`.
 
