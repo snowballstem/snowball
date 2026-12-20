@@ -110,15 +110,15 @@ backwardmode (
     test
     (
       (goto vowel)   // if there is a vowel
-      (
-        ('a' goto vowel1) or
-        ('e' goto vowel2) or
-        ('{i}' goto vowel3) or
-        ('i' goto vowel4) or
-        ('o' goto vowel5) or
-        ('{o"}' goto vowel6) or
-        ('u' goto vowel5) or
-        ('{u"}' goto vowel6)
+      among (
+        'a'    (goto vowel1)
+        'e'    (goto vowel2)
+        '{i}'  (goto vowel3)
+        'i'    (goto vowel4)
+        'o'    (goto vowel5)
+        '{o"}' (goto vowel6)
+        'u'    (goto vowel5)
+        '{u"}' (goto vowel6)
       )
     )
   )
