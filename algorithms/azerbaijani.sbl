@@ -76,7 +76,7 @@ define soft_vowel '{schwa}i{u"}'
 // stem of one syllable. An I later in a word in capitals (BAKI) is left as it comes.
 define prelude as (
   do ( ['{i}'] <- 'i' )
-  do repeat goto ( 'i' ['{dot}'] delete )
+  do repeat ( gopast 'i' repeat (['{dot}'] delete ) )
 )
 
 define more_than_one_syllable_word as (
