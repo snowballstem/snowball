@@ -16,7 +16,7 @@ routines (
   prelude
   A I
   back_stem front_stem ai_stem ei_stem ou_stem round_front_stem
-  R2 R4 R5 R_one possible_buffer n_buffer
+  R2 R4 S1 S2 R_one possible_buffer n_buffer
   mark_dIr mark_ki
   mark_dAn mark_dA mark_ylA mark_nIn mark_In mark_yA mark_A mark_nI mark_nCase
   possessive_shape
@@ -27,7 +27,7 @@ routines (
 
 externals ( stem )
 
-integers ( p2 p4 p5 protect )
+integers ( p2 p4 s1 s2 protect )
 
 booleans ( vowel_ending )
 
@@ -83,19 +83,29 @@ define more_than_one_syllable_word as (
   test (loop 2 gopast vowel)
 )
 
+// S1 and S2 are Snowball's usual R1 and R2: the region after the first non-vowel that follows
+// a vowel, and the region after the next such non-vowel. S1 starts three letters in at the
+// earliest, so that ata (father) is not at (horse) + a.
 define mark_regions as (
   $p2 = limit
   $p4 = limit
-  $p5 = limit
-  do (hop 2 setmark p2 hop 2 setmark p4 hop 1 setmark p5)
+  $s1 = limit
+  $s2 = limit
+  do (hop 2 setmark p2 hop 2 setmark p4)
+  do (
+    gopast vowel gopast non-vowel setmark s1
+    gopast vowel gopast non-vowel setmark s2
+  )
+  do (hop 3 $s1 < cursor $s1 = cursor)
   $protect = 0
   do (
     protected_stem
     setmark protect
-    // If p2 < p4 and p4 < p5, so p4 can only be < protect if p2 is, etc.
+    // p2 < s1 < s2, so s1 can only be < protect if p2 is, etc.
     $p2 < protect $p2 = protect
-    $p4 < protect $p4 = protect
-    $p5 < protect $p5 = protect
+    do ($p4 < protect $p4 = protect)
+    $s1 < protect $s1 = protect
+    $s2 < protect $s2 = protect
   )
 )
 
@@ -112,11 +122,15 @@ backwardmode (
 
   // How much of the word an ending leaves. An ending that begins with a consonant -- the
   // plural, -dA, -dAn, -dIr -- leaves two letters or more: illər, ildə, ildən. The others
-  // leave four (R4), and a one-letter ending five where the letter before it could be a
-  // buffer (R_one), so that Bakı, atası and qızı keep their last vowel.
+  // leave a syllable and three letters or more (S1), so that yolu, yola and yolunda are
+  // yol's, while ata and ana keep their last vowel. A one-letter ending leaves two syllables
+  // (S2) where the letter before it could be a buffer (R_one). The genitive's -In and ilə's
+  // -lA after a consonant leave four letters (R4), as maşın, qadın, cümlə and kütlə end the
+  // same way.
   define R2 as $p2 <= cursor
   define R4 as $p4 <= cursor
-  define R5 as $p5 <= cursor
+  define S1 as $s1 <= cursor
+  define S2 as $s2 <= cursor
 
   // s or y after a vowel, or n after a vowel n_buffer allows: the letter before a one-letter
   // ending that could be a buffer, so that atası is not atas + ı.
@@ -126,7 +140,7 @@ backwardmode (
     'y' (vowel)
     'n' (n_buffer)
   )
-  define R_one as ( (test possible_buffer R5) or (not test possible_buffer R4) )
+  define R_one as ( (test possible_buffer S2) or (not test possible_buffer S1) )
 
   // The last vowel before an ending, as its vowel needs it.
   define back_stem        as test (goto vowel back_vowel)
@@ -163,16 +177,16 @@ backwardmode (
   // mark_I takes it: taken here, it would leave şöbəsi as şöbəs.
   define mark_dAn as ( 'n' A 'd' R2 )
   define mark_dA  as ( A 'd' R2 )
-  define mark_ylA as ( A 'l' (('y' test vowel R4) or (test non-vowel R4)) )
-  define mark_nIn as ( 'n' I 'n' test n_buffer R4 )
+  define mark_ylA as ( A 'l' (('y' test vowel S1) or (test non-vowel R4)) )
+  define mark_nIn as ( 'n' I 'n' test n_buffer S1 )
   define mark_In  as ( 'n' I test non-vowel R4 )
-  define mark_yA  as ( A 'y' test vowel R4 )
+  define mark_yA  as ( A 'y' test vowel S1 )
   define mark_A   as ( A test non-vowel R_one )
-  define mark_nI  as ( I 'n' test n_buffer R4 )
+  define mark_nI  as ( I 'n' test n_buffer S1 )
 
   // A case after a possessive takes an n: şöbəsindən, şöbəsində, şöbəsinin, şöbəsinə,
-  // şöbəsini. Read wherever a possessive is left before it, however short: arasında is arası
-  // + nda, and adının adı + nın, though ara and ad are too short to lose their possessive.
+  // şöbəsini. Read wherever a possessive is left before it, however short: adının is adı +
+  // nın, though ad is too short to lose its possessive.
   define mark_nCase as (
     ('n'  (A 'nd') or (I 'n')) or
     (A    'nd' or 'n') or
@@ -187,7 +201,7 @@ backwardmode (
   // they end müəllim, həkim, maşın and qadın.
   define mark_lArI as ( I 'r' A 'l' R2 )
   // The s of -şünas is its own: musiqişünası is musiqişünas + ı.
-  define mark_sI   as ( I 's' R4 test vowel not test ('{sc}{u"}na') )
+  define mark_sI   as ( I 's' S1 test vowel not test ('{sc}{u"}na') )
   define mark_I    as ( I test non-vowel R_one )
 
   // The plural.
