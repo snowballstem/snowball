@@ -74,13 +74,13 @@ backwardmode (
 
 
       // II linksniuote (declension II)
-      'a'  'ia'                   // galva, vysnios
-      'os' 'ios'                  // galvos, vysnios
-      'oj' 'oje' 'ioje'           // galvoje, vysnioje
+      'a'  'ia'                   // galva, vyšnia
+      'os' 'ios'                  // galvos, vyšnios
+      'oj' 'oje' 'ioje'           // rytoj, galvoje, vyšnioje
       'osna' 'iosna'              // galvosna, vyšniosna
-      'om' 'oms' 'ioms'           // galvoms, vysnioms
-      'omis' 'iomis'              // galvomis, vysniomis
-      'ose' 'iose'                // galvose, vysniose
+      'om' 'oms' 'ioms'           // dienom, galvoms, vyšnioms
+      'omis' 'iomis'              // galvomis, vyšniomis
+      'ose' 'iose'                // galvose, vyšniose
       'on' 'ion'                  // galvon, vyšnion
 
 
