@@ -179,7 +179,7 @@ backwardmode (
     (I    'n')
   )
   define possessive_shape as (
-    I ( 'r' A 'l' ) or ( (('s' test vowel) or test non-vowel) R2 )
+    I ( 'r' A 'l' ) or non-vowel
   )
 
   // The possessive: -lArI, the plural's (mühasibləri), and -(s)I, the third person's
