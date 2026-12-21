@@ -178,8 +178,12 @@ backwardmode (
     (A    'nd' or 'n') or
     (I    'n')
   )
+  // The possessive before the n: -lArI, or -(s)I with a stem of two letters or more. A buffer
+  // s needs no test of its own: after a longer stem R2 holds with or without it, and after a
+  // single vowel the s is the stem's own, as a stem of one vowel takes no buffer (üsündə is
+  // üs + ü + ndə).
   define possessive_shape as (
-    I ( 'r' A 'l' ) or ( (('s' test vowel) or test non-vowel) R2 )
+    I ( 'r' A 'l' ) or ( test non-vowel R2 )
   )
 
   // The possessive: -lArI, the plural's (mühasibləri), and -(s)I, the third person's
