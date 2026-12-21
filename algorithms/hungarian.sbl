@@ -42,17 +42,17 @@ stringdef uq  '{U+0171}' //u-double acute
 define v 'aeiou{a'}{e'}{i'}{o'}{o"}{oq}{u'}{u"}{uq}'
 
 define mark_regions as (
-
-    $p1 = limit
-
-    (
-        // Word start with a vowel, start R1 after: V...C
-        v
-        do (gopast non-v setmark p1)
-    ) or (
+    goto v
+    $(cursor == 0) or (
         // Word start with a non-vowel, start R1 after: C...V
-        gopast v setmark p1
+        next
     )
+    $(cursor != 0) or (
+        // Word start with a vowel, start R1 after: V...C
+        gopast non-v
+    )
+    not atlimit
+    setmark p1
 )
 
 backwardmode (
@@ -228,9 +228,12 @@ backwardmode (
 )
 
 define stem as (
-    do mark_regions
+    // mark_regions signals `f` is R1 is empty - if that's the case we can
+    // stop early as suffixes can only be removed in R1.
+    test mark_regions
+
     backwards (
-      do instrum
+        do instrum
         do case
         do case_special
         do case_other
