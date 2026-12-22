@@ -432,7 +432,7 @@ benchmark: stemwords$(EXEEXT)
 
 benchmark-diff:
 	@for a in $(libstemmer_algorithms) ; do \
-	  ./cg_estimate $(BENCH)/cachegrind.out.$$a.* ; \
+	  ./cg_estimate $(if $(BENCH_SUFFIX),$(BENCH)/cachegrind.out.$$a.$(BENCH_SUFFIX)) $(BENCH)/cachegrind.out.$$a.* ;\
 	done
 
 .PHONY: all clean update_version everything generate baseline-create baseline-diff benchmark benchmark-diff

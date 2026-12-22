@@ -5,8 +5,13 @@ use strict;
 use warnings;
 use autodie;
 
+my %done;
+
 my $base;
 for my $file (@ARGV) {
+  # Skip duplicates to provide an easy way to set the basis for comparison:
+  # ./cg_estimate foo.basis foo.*
+  $done{$file}++ and next;
   open CGA, "cg_annotate --no-annotate \Q$file\E''|";
 
   while (<CGA>) {
