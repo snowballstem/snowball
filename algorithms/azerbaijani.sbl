@@ -174,9 +174,8 @@ backwardmode (
     (A    'nd' or 'n') or
     (I    'n')
   )
-  define possessive_shape as (
-    I ( 'r' A 'l' ) or non-vowel
-  )
+  // -lArI, -sI and -I all end in a four-way vowel after a consonant.
+  define possessive_shape as ( I non-vowel )
 
   // The possessive: -lArI, the plural's (mühasibləri), and -(s)I, the third person's
   // (köməkçisi, mühasibi). Not the first and second persons' -(I)m, -(I)n, -(I)mIz, -(I)nIz:
