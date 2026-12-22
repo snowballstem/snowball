@@ -16,7 +16,7 @@ routines (
   prelude
   A I
   back_stem front_stem ai_stem ei_stem ou_stem round_front_stem
-  R2 R3 R4 n_buffer
+  C2 C3 C4 n_buffer
   mark_dIr mark_ki
   mark_dAn mark_dA mark_ylA mark_nIn mark_In mark_yA mark_A mark_nI mark_nCase
   possessive_shape
@@ -110,15 +110,16 @@ define protected_stem as (
 
 backwardmode (
 
-  // How much of the word an ending leaves. An ending that begins with a consonant -- the
-  // plural, -dA, -dAn, -dIr -- leaves two letters or more: illər, ildə, ildən. A one-letter
-  // ending, -sI and -yA leave three (R3), as many common nouns have three letters: bağa,
-  // bağı, atası and adaya are bağ, ata and ada, though bala and qara lose their own last
-  // vowel. -In, -nIn, -nI and -(y)lA leave four (R4): at three, qadın and cümlə would lose an
+  // How much of the word an ending leaves. C2, C3 and C4 are the regions that start two,
+  // three and four characters into the word. An ending that begins with a consonant -- the
+  // plural, -dA, -dAn, -dIr -- leaves two letters or more (C2): illər, ildə, ildən. A
+  // one-letter ending, -sI and -yA leave three (C3), as many common nouns have three letters:
+  // bağa, bağı, atası and adaya are bağ, ata and ada, though bala and qara lose their own last
+  // vowel. -In, -nIn, -nI and -(y)lA leave four (C4): at three, qadın and cümlə would lose an
   // ending that qadınlar and cümlələr keep, and iyunun would be iyu + nun.
-  define R2 as $p2 <= cursor
-  define R3 as $p3 <= cursor
-  define R4 as $p4 <= cursor
+  define C2 as $p2 <= cursor
+  define C3 as $p3 <= cursor
+  define C4 as $p4 <= cursor
 
   // What can come before a buffer n: a vowel of n_buffer_vowel, or -ya.
   define n_buffer as ( n_buffer_vowel or 'ya' )
@@ -144,7 +145,7 @@ backwardmode (
   )
 
   // -dIr, the predicative: mühasibdir.
-  define mark_dIr as ( 'r' I 'd' R2 )
+  define mark_dIr as ( 'r' I 'd' C2 )
 
   // -ki after a locative: Bakıdakı, Gəncədəki. Its vowel follows the locative's.
   define mark_ki as among (
@@ -156,14 +157,14 @@ backwardmode (
   // genitive (ustanın, mühasibin), the dative (ustaya, mühasibə) and the accusative after a
   // vowel (ustanı). After a consonant the accusative is a bare vowel, as the possessive is, and
   // mark_I takes it: taken here, it would leave şöbəsi as şöbəs.
-  define mark_dAn as ( 'n' A 'd' R2 )
-  define mark_dA  as ( A 'd' R2 )
-  define mark_ylA as ( A 'l' (('y' test vowel R4) or (test non-vowel R4)) )
-  define mark_nIn as ( 'n' I 'n' test n_buffer R4 )
-  define mark_In  as ( 'n' I test non-vowel R4 )
-  define mark_yA  as ( A 'y' test vowel R3 )
-  define mark_A   as ( A test non-vowel R3 )
-  define mark_nI  as ( I 'n' test n_buffer R4 )
+  define mark_dAn as ( 'n' A 'd' C2 )
+  define mark_dA  as ( A 'd' C2 )
+  define mark_ylA as ( A 'l' (('y' test vowel C4) or (test non-vowel C4)) )
+  define mark_nIn as ( 'n' I 'n' test n_buffer C4 )
+  define mark_In  as ( 'n' I test non-vowel C4 )
+  define mark_yA  as ( A 'y' test vowel C3 )
+  define mark_A   as ( A test non-vowel C3 )
+  define mark_nI  as ( I 'n' test n_buffer C4 )
 
   // A case after a possessive takes an n: şöbəsindən, şöbəsində, şöbəsinin, şöbəsinə,
   // şöbəsini. Read wherever a possessive is left before it, however short: adının is adı +
@@ -180,19 +181,19 @@ backwardmode (
   // The possessive: -lArI, the plural's (mühasibləri), and -(s)I, the third person's
   // (köməkçisi, mühasibi). Not the first and second persons' -(I)m, -(I)n, -(I)mIz, -(I)nIz:
   // they end müəllim, həkim, maşın and qadın.
-  define mark_lArI as ( I 'r' A 'l' R2 )
+  define mark_lArI as ( I 'r' A 'l' C2 )
   // The s of -şünas is its own: musiqişünası is musiqişünas + ı.
-  define mark_sI   as ( I 's' R3 test vowel not test ('{sc}{u"}na') )
-  define mark_I    as ( I test non-vowel R3 )
+  define mark_sI   as ( I 's' C3 test vowel not test ('{sc}{u"}na') )
+  define mark_I    as ( I test non-vowel C3 )
 
   // The plural.
-  define mark_lAr as ( 'r' A 'l' R2 )
+  define mark_lAr as ( 'r' A 'l' C2 )
 
   // A final vowel after a consonant, which the one-letter endings -- the dative's -A, the
   // possessive's and the accusative's -I -- cannot be told from: sürücü is sürüc as sürücüsü,
   // sürücülər and sürücüyə are, so that all four are one stem. Where its vowel does not agree
   // with the one before it, it is no ending and stays: media, kafedra, fizika.
-  define mark_vowel as ( (A or I) test non-vowel R3 )
+  define mark_vowel as ( (A or I) test non-vowel C3 )
 
   // Each ending taken says whether it began with a vowel; the innermost one decides whether
   // a y or ğ before it was a k or q.
