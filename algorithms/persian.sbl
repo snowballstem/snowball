@@ -115,6 +115,11 @@ booleans ( saw_present_prefix remove_verb_person_endings )
 
 integers ( p1 )
 
+// Common final letters of mi-/nemi- verbs (present/past person endings -d, -m
+// and past stems in -d/-t). Used when inferring a missing ZWNJ after mi-/nemi-.
+groupings ( verb_end )
+define verb_end '{dal}{te}{mim}'
+
 // ============================================================================
 //  PHASE 1 — NORMALIZATION (forward)
 //  - Unify Arabic forms to Persian letters for stable downstream matching.
@@ -143,9 +148,15 @@ define Normalize_Characters as (
 // ============================================================================
 //  PHASE 2 — PREFIX HANDLING (forward, anchored)
 //  - HPS: handle known prefixes before suffix processing.
-//  - Requires ZWNJ (U+200C) between prefix and stem to avoid mishandling
-//    words that begin with the same syllables but are not prefixed forms.
-//  - At least two characters are required after the prefix.
+//  - Prefixes with ZWNJ (U+200C) are handled unconditionally (with at least
+//    two characters remaining after the prefix).
+//  - Joined forms without ZWNJ are handled conservatively:
+//    * Words with an internal ZWNJ are skipped (compounds like میش‌مست).
+//    * Joined nemi- requires a verb_end final letter (dal/te/mim) and >= 2
+//      characters after the prefix.
+//    * Joined mi- also checks the following stem letters, with nested
+//      exclusions for non-verb words (e.g. meybod, micro-, meidavud), plus
+//      the exact impersonal modal mitavan (می‌توان).
 //  - Sets `saw_present_prefix` when matching {mi}/{nemi} to enable person endings later.
 //  - Note: negating derivational prefixes na- and bi- are intentionally not
 //    stripped as they create words with opposite meanings (e.g. na+dorost =
@@ -160,6 +171,45 @@ define Prefixes as (
         (hop 2  set saw_present_prefix)
     '{mim}{ye}{half_space}'       // MI‌ + ZWNJ
         (hop 2  delete  set saw_present_prefix)
+    '{nun}{mim}{ye}'              // joined NEMI (no ZWNJ): detect but keep
+        (
+          test backwards ( verb_end next )
+          not (goto '{half_space}')
+          set saw_present_prefix
+        )
+    '{mim}{ye}'                   // joined MI (no ZWNJ)
+        (
+          (
+            test backwards ( verb_end next )
+            among (
+              '{aa}'
+              '{pe}'
+              '{khe}'
+              '{shin}'
+              '{ye}'
+              '{be}'
+              '{gaf}'
+              '{kaf}'
+              '{te}{vav}'         // mitavan-, mitun-
+              '{dal}{heh}'        // mideh-
+              '{dal}{alef}'       // midan-, midar-, midad-, midasht-
+              '{re}{vav}'         // mirav-
+              '{re}{fe}'          // miraft-
+                  (not (goto '{half_space}') delete set saw_present_prefix)
+              // Non-verb exclusions (longest match wins and does nothing)
+              '{be}{dal}'         // meybod (میبد)
+              '{kaf}{re}{vav}'    // micro- (میکروگرم, میکروسافت, ...)
+              '{kaf}{re}{be}'     // microbe (میکربات)
+              '{dal}{alef}{vav}'  // meidavud (میداود, میداوود)
+                  ()
+            )
+          ) or (
+            // Impersonal modal mitavan (می‌توان)
+            '{te}{vav}{alef}{nun}' atlimit
+            delete
+            set saw_present_prefix
+          )
+        )
   )
 )
 
