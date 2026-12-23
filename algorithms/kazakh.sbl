@@ -239,11 +239,13 @@ backwardmode (
                 ( front_ok )
             // evidential past.  The bare -пты of vowel stems (жаса-п-ты) is
             // not listed: it would take the accusative of the many nouns in
-            // -п (кітап-ты, себеп-ті, жауап-ты).
+            // -п (кітап-ты, себеп-ті, жауап-ты).  On a one-syllable base
+            // -ыпты is left to the case slot, which treats болып-ты like
+            // болып and keeps тәртіп-ті and сынып-ты with their nouns.
             '{y}{p}{t}{y}'
-                ( back_ok set vowel_suffix )
+                ( back_ok two_syllables set vowel_suffix )
             '{i-}{p}{t}{i-}'
-                ( front_ok set vowel_suffix )
+                ( front_ok two_syllables set vowel_suffix )
             // past participle, also finite, on a two-syllable base
             '{gh}{a}{n}' '{q}{a}{n}'
                 ( back_ok two_syllables )
