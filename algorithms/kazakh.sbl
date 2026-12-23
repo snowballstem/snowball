@@ -516,7 +516,7 @@ backwardmode (
             '{l}{i-}' '{n}{sh}{i-}' '{sh}{i-}' '{sh}{e}'
                 ( front_ok )
             // agent noun on a verb stem: оқушы and сатушы stay whole, the
-            // base must have two non-glide vowels (тұтынушы -> тұтын)
+            // base must have two non-glide vowels (жүргізуші -> жүргіз)
             '{u}{sh}{y}' ( back_ok test ( loop 2 gopast strong ) )
             '{u}{sh}{i-}' ( front_ok test ( loop 2 gopast strong ) )
         )
