@@ -11,8 +11,9 @@
  * longest suffix in each slot and checking that
  *   - the suffix agrees in vowel harmony with the last non-glide vowel of
  *     the base (the glides у, и, ю are transparent; a base with no other
- *     vowel accepts either class; a base ending in к or г takes front
- *     suffixes regardless, which covers loanwords such as банк),
+ *     vowel accepts either class; a base ending in к, г or ь takes front
+ *     suffixes regardless, which covers loanwords such as банк and
+ *     автомобиль),
  *   - the allomorph fits the final sound of the base (-ты/-тар after a
  *     voiceless consonant, -ды/-дар after a voiced one, -ны/-сы after a
  *     vowel), which is what tells suffix from root in most of the
@@ -193,7 +194,8 @@ backwardmode (
 
     // Harmony class of the base is that of its last non-glide vowel.  A base
     // with no such vowel (туризм) takes either class.  A base ending in к or
-    // г is front however it is spelt (банк -> банкте, педагог -> педагогке).
+    // г is front however it is spelt (банк -> банкте, педагог -> педагогке),
+    // and one ending in ь usually is (автомобиль -> автомобильдер).
     // Surnames in -ев after a back vowel take back suffixes in practice
     // (Тоқаевтың, Назарбаевқа), so -ев is skipped when the vowel before it
     // is back.
@@ -202,7 +204,7 @@ backwardmode (
         or ( test ( '{e}{v}' goto strong strong_back ) )
     )
     define front_ok as (
-        ( test ('{k}' or '{g}') ) or not ( goto strong strong_back )
+        ( test ('{k}' or '{g}' or '{'}') ) or not ( goto strong strong_back )
     )
 
     define tense as (
@@ -420,15 +422,18 @@ backwardmode (
 
     // Plural allomorphs: -лар after a vowel, р, й or у; -дар after л, м,
     // н, ң, з, ж; -тар after a voiceless consonant.  This keeps айдар,
-    // шебер and the like whole.
+    // шебер and the like whole.  A ь in a loanword does not count
+    // (медаль-дар, лагерь-лер, ось-тер).
     define plural as (
         [substring] among (
-            '{l}{a}{r}' ( back_ok test ( vowel or '{r}' or '{i`}' ) )
-            '{l}{e}{r}' ( front_ok test ( vowel or '{r}' or '{i`}' ) )
-            '{d}{a}{r}' ( back_ok test ( '{l}' or '{m}' or '{n}' or '{ng}' or '{z}' or '{zh}' ) )
-            '{d}{e}{r}' ( front_ok test ( '{l}' or '{m}' or '{n}' or '{ng}' or '{z}' or '{zh}' ) )
-            '{t}{a}{r}' ( back_ok test voiceless )
-            '{t}{e}{r}' ( front_ok test voiceless )
+            '{l}{a}{r}' ( back_ok test ( try '{'}' vowel or '{r}' or '{i`}' ) )
+            '{l}{e}{r}' ( front_ok test ( try '{'}' vowel or '{r}' or '{i`}' ) )
+            '{d}{a}{r}' ( back_ok
+                          test ( try '{'}' '{l}' or '{m}' or '{n}' or '{ng}' or '{z}' or '{zh}' ) )
+            '{d}{e}{r}' ( front_ok
+                          test ( try '{'}' '{l}' or '{m}' or '{n}' or '{ng}' or '{z}' or '{zh}' ) )
+            '{t}{a}{r}' ( back_ok test ( try '{'}' voiceless ) )
+            '{t}{e}{r}' ( front_ok test ( try '{'}' voiceless ) )
         )
         base_ok delete
     )
