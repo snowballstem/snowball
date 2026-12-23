@@ -573,6 +573,9 @@ backwardmode (
 )
 
 define stem as (
+    // Only the part after the last hyphen is stemmed: бала-шағалар gives
+    // бала-шаға, where the whole word would be cut to "бала-".
+    repeat gopast '-'
     // words of one syllable are never stemmed
     test ( loop 2 gopast vowel )
     unset vowel_suffix
