@@ -421,14 +421,14 @@ backwardmode (
     // соңғы, ішкі, сыртқы, алғашқы.  Only after a consonant: after a vowel
     // the string is a possessive on a stem in -қ/-к (саба-ғы is сабақ-ы).
     // Tried before the possessive, which would otherwise take the vowel.
-    // The price falls on roots that elide a vowel before the possessive.
-    // The word халқы (халық + -ы) is read as хал + -қы and gives хал,
-    // while халқының goes through the case and possessive slots and the
-    // postlude restores халық.
+    // -қы/-кі follows only a voiceless consonant (қыс-қы, but жаз-ғы), so
+    // халқы is халық + -ы, and жылқы (horse) is not жыл (year) + -қы.
     define temporal_adjective as (
         [substring] among (
-            '{gh}{y}' '{q}{y}' ( back_ok )
-            '{g}{i-}' '{k}{i-}' ( front_ok )
+            '{gh}{y}' ( back_ok )
+            '{g}{i-}' ( front_ok )
+            '{q}{y}' ( back_ok test voiceless )
+            '{k}{i-}' ( front_ok test voiceless )
         )
         test non-vowel base_ok delete
     )
