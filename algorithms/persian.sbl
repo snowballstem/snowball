@@ -13,9 +13,11 @@
  *      - Here we fall back to the fixed order: Noun or Adjective, then Verb
  *        when POS is unknown.
  *      Reason: Implementation is tagger-agnostic and lightweight.
- * 2) Lexical "-AN" guard:
- *      - Added `Protect_Lexical_AN` to avoid stripping true lexical endings
- *        like "...stan", "...ran", and known stems (Iran, Tehran, Ensan).
+ * 2) Lexical stem guard:
+ *      - Added `Protect_Lexical` to avoid stripping true lexical endings
+ *        like "...stan", "...ran", and known stems that would otherwise
+ *        collide with unrelated words (e.g. Iran, Tehran, hafteh "week",
+ *        dasteh "group", keyfiyat "quality").
  *      Reason: reduces over-stemming where HPS relied on explicit hash lists.
  * -----------------------------------------------------------------------------
  * Implemented by: https://saeiddrv.com
@@ -91,12 +93,12 @@ routines (
   Normalize_Characters  // Forward: Unicode/script normalization
   Prefixes              // Forward: handles prefixes
   Delete_ZWNJ           // Forward: delete remaining ZWNJs after prefix handling
-  Protect_Lexical_AN    // Probe: flag lexical -AN endings (per pass)
+  Protect_Lexical       // Probe: stop suffix loop on protected lexical stems
 
   R1 // Test if cursor is in R1
 
   // Noun tier (HPS categories)
-  AN_Exception
+  Lexical_Exception
   Irregular_Noun
   Stem_Noun_or_Adjective
   Stem_Verb
@@ -229,15 +231,17 @@ backwardmode (
   define R1 as $p1 <= cursor
 
 // ============================================================================
-//  PROBE — PROTECT LEXICAL "-AN" (not plural)
-//  - HPS strips -AN as a plural; however, many stems end in orthographic "AN":
-//      ...stan / ...san / ...ran (place names/lexical stems), and frequent
-//      stems such as Iran/Tehran/Ensan/Ostan.
-//  - We signal f if a trailing pattern indicates lexical AN.
+//  PROBE — PROTECT LEXICAL STEMS
+//  - Stops suffix stripping when the current stem is a known lexical word
+//    whose final letters look like a suffix (and stripping would collide
+//    with an unrelated word), or ends in lexical -stan/-san/-ran/-van.
+//  - Runs on every pass so inflected forms (e.g. hafteh+ha -> hafteh,
+//    mehman+an -> mehman) still strip their outer inflections and stop at
+//    the protected stem.
 //  - This is a probe only: it NEVER edits the buffer; it only signals.
 // ============================================================================
-  define Protect_Lexical_AN as (
-    not AN_Exception
+  define Protect_Lexical as (
+    not Lexical_Exception
     not among (
       '{sin}{te}{alef}{nun}'  // ...stan
       '{sin}{alef}{nun}'      // ...san
@@ -255,11 +259,14 @@ backwardmode (
 //    avoid over-stemming short words.
 // ============================================================================
 
-  // --- Lexical "-AN" suffix list.
-  //     Small curated set of stems ending in orthographic -AN that are not plural.
-  //     Used by `Protect_Lexical_AN` to prevent stripping on place names / lexical nouns.
-  define AN_Exception as (
+  // --- Lexical stem exception list.
+  //     Curated set of lexical stems (place names, non-participle -deh/-teh
+  //     nouns, and common words whose endings look like suffixes) that would
+  //     otherwise be over-stemmed into unrelated words.
+  //     Used by `Protect_Lexical` on each suffix pass.
+  define Lexical_Exception as (
     among (
+      // Lexical -AN stems
       '{aa}{lam}{mim}{alef}{nun}'                     // alman
       '{aa}{sin}{mim}{alef}{nun}'                     // asman
       '{alef}{ye}{mim}{alef}{nun}'                    // eiman
@@ -293,6 +300,62 @@ backwardmode (
       '{heh}{mim}{ze}{mim}{alef}{nun}'                // hamzaman (simultaneous)
       '{sin}{alef}{khe}{te}{mim}{alef}{nun}'          // sakhteman (building)
       '{sin}{lam}{ye}{mim}{alef}{nun}'                // soleyman (Solomon)
+      '{mim}{heh}{mim}{alef}{nun}'                    // mehman (guest; avoids mohem "important")
+      '{fe}{re}{mim}{alef}{nun}'                      // farman (command; avoids form "form")
+      '{be}{nun}{ye}{alef}{nun}'                      // bonyan (foundation; avoids bani "sons of")
+      '{aa}{be}{alef}{dal}{alef}{nun}'                // abadan (Abadan; avoids abad "prosperous")
+      '{mim}{ye}{lam}{alef}{nun}'                     // milan (Milan/inclination; avoids meyl "desire")
+      '{sin}{alef}{mim}{alef}{nun}'                   // saman (order/Saman; avoids sam "Sam")
+      '{aa}{re}{mim}{alef}{nun}'                      // arman (ideal; avoids arm "emblem")
+      '{be}{ye}{alef}{be}{alef}{nun}'                 // biaban (desert; avoids biab "find!")
+
+      // Non-participle -deh / -teh nouns (colliding with unrelated words)
+      '{sin}{dal}{heh}'                               // sadeh (century; avoids sad "dam/100")
+      '{heh}{fe}{te}{heh}'                            // hafteh (week; avoids haft "seven")
+      '{mim}{alef}{dal}{heh}'                         // maddeh (substance/article; avoids mad "Medes")
+      '{re}{shin}{te}{heh}'                           // reshteh (field/strand; avoids rasht "Rasht")
+      '{dal}{sin}{te}{heh}'                           // dasteh (group/handle; avoids dast "hand")
+      '{kaf}{mim}{ye}{te}{heh}'                       // komiteh (committee; avoids kammiyat "quantity")
+      '{ain}{heh}{dal}{heh}'                          // ohdeh (charge/responsibility; avoids ahd "era/covenant")
+      '{pe}{re}{vav}{nun}{dal}{heh}'                  // parvandeh (file/case; avoids peru "Peru")
+      '{re}{dal}{heh}'                                // radeh (rank/tier; avoids rad "reject/trace")
+      '{te}{khe}{te}{heh}'                            // takhteh (board/plank; avoids takht "bed/throne")
+      '{heh}{sin}{te}{heh}'                           // hasteh (core/nucleus; avoids hast "is/exists")
+      '{re}{vav}{dal}{heh}'                           // rudeh (intestine; avoids rud "river")
+      '{sin}{re}{dal}{heh}'                           // sardeh (genus; avoids sard "cold")
+      '{pe}{sin}{te}{heh}'                            // pesteh (pistachio; avoids post/past "post/low")
+      '{pe}{shin}{te}{heh}'                           // poshteh (mound/stack; avoids posht "back")
+      '{be}{vav}{te}{heh}'                            // buteh (bush/shrub; avoids but "boot")
+      '{be}{alef}{dal}{heh}'                          // badeh (wine; avoids bad "wind")
+
+      // Other lexical stems colliding with unrelated words (-at, -in, -am, -ane, -gan, -yat)
+      '{mim}{jim}{alef}{ze}{alef}{te}'                // mojazat (punishment; avoids mojaz "permitted")
+      '{mim}{heh}{mim}{alef}{te}'                     // mohemmat (ammunition; avoids mohem "important")
+      '{te}{alef}{mim}{ye}{nun}'                      // tamin (supply/provision; avoids tam "Tom/complete")
+      '{mim}{alef}{shin}{ye}{nun}'                    // mashin (car/machine; avoids mash "mung bean")
+      '{pe}{alef}{ye}{ye}{nun}'                       // payin (down/below; avoids pay "foot")
+      '{be}{nun}{ze}{ye}{nun}'                        // benzin (gasoline; avoids benz "Benz")
+      '{shin}{ye}{re}{ye}{nun}'                       // shirin (sweet; avoids shir "lion/milk")
+      '{te}{khe}{mim}{ye}{nun}'                       // takhmin (estimate; avoids tokhm "egg/seed")
+      '{shin}{alef}{heh}{ye}{nun}'                    // shahin (falcon; avoids shah "king")
+      '{pe}{re}{vav}{ye}{nun}'                        // parvin (Parvin/Pleiades; avoids peru "Peru")
+      '{heh}{mim}{che}{nun}{ye}{nun}'                 // hamchenin (also; avoids hamchenan "still")
+      '{heh}{nun}{gaf}{alef}{mim}'                    // hengam (time/when; avoids heng "regiment")
+      '{alef}{ye}{lam}{alef}{mim}'                    // ilam (Ilam; avoids il "tribe")
+      '{alef}{te}{mim}{alef}{mim}'                    // etmam (completion; avoids atom "atom")
+      '{alef}{lam}{heh}{alef}{mim}'                   // elham (inspiration; avoids elah "deity")
+      '{be}{alef}{dal}{alef}{mim}'                    // badam (almond; avoids bad "wind")
+      '{alef}{nun}{dal}{alef}{mim}'                   // andam (body/limb; avoids and "are")
+      '{sin}{alef}{mim}{alef}{nun}{heh}'              // samaneh (system; avoids sam "Sam")
+      '{pe}{re}{vav}{alef}{nun}{heh}'                 // parvaneh (butterfly/license; avoids peru "Peru")
+      '{re}{alef}{ye}{alef}{nun}{heh}'                // rayaneh (computer; avoids ray "vote")
+      '{re}{alef}{ye}{gaf}{alef}{nun}'                // rayegan (free of charge; avoids ray "vote")
+      '{pe}{alef}{ye}{alef}{nun}{heh}'                // payaneh (terminal; avoids pay "foot")
+      '{ye}{alef}{re}{alef}{nun}{heh}'                // yaraneh (subsidy; avoids yar "friend")
+      '{heh}{nun}{dal}{vav}{alef}{nun}{heh}'          // hendevaneh (watermelon; avoids hendu "Hindu")
+      '{za}{re}{fe}{ye}{te}'                          // zarfiyat (capacity; avoids zarf "dish")
+      '{kaf}{ye}{fe}{ye}{te}'                         // keyfiyat (quality; avoids kif "bag")
+      '{mim}{alef}{heh}{ye}{te}'                      // mahiyat (essence/nature; avoids mah "moon/month")
           ( atlimit )
     )
   )
@@ -342,16 +405,30 @@ backwardmode (
         '{ye}{nun}'         (delete) // -IN (also adjective derivation ending)
 
         // Other derivational noun endings (conservative set).
-        '{gaf}{alef}{heh}'  (delete) // -GAH
-        '{be}{alef}{nun}'   (delete) // -BAN
+        // -GAH requires at least 4 characters remaining so short lexicalised
+        // compounds (bashgah "club", dastgah "device", dadgah "court",
+        // paygah "base", didgah "viewpoint") do not collide with unrelated
+        // 3-letter words, while longer transparent forms (daneshgah,
+        // forudgah, namayeshgah, azmayeshgah) still strip.
+        '{gaf}{alef}{heh}'  ($(cursor != p1) delete) // -GAH
+        // -BAN is intentionally omitted: matching -BAN before -AN cut inside
+        // -b + -an plurals (saheban -> sah instead of saheb, mokhataban ->
+        // mokhat, davtalaban -> davtal) and caused collisions (mizban -> miz,
+        // mehraban -> mehr).  Leaving these to -AN fixes the plurals while
+        // keeping -ban/-bani pairs grouped together.
         '{gaf}{ye}' (                // -GI (abstract noun)
             // -GI after nun or re: remove only the ye.  In farhangi, ahangi
             // and bozorgi the gaf belongs to the word (farhang, ahang,
             // bozorg), and deleting all of -GI would leave farhan, ahan (iron)
             // and bozor.  Note that the {nun}/{re} doesn't need to be in R1.
+            // Deleting all of -GI requires at least 4 characters remaining so
+            // short words (zendegi "life", bastegi, haftegi, tazegi, sadegi)
+            // do not collide with unrelated 3-letter words (zend/zanad, bast,
+            // haft "seven"), while longer forms (khanevadegi, amadegi,
+            // residegi, aludegi) still strip.
             among (
               '{nun}' '{re}'  (<- '{gaf}')
-              ''              (delete)
+              ''              ($(cursor != p1) delete)
             )
         )
         '{ye}{te}'          (delete) // -YAT
@@ -364,7 +441,10 @@ backwardmode (
         // Adjective derivational endings (HPS list + common variants).
         '{alef}{nun}{heh}'  (delete) // -ANE
         '{mim}{nun}{dal}'   (delete) // -MAND
-        '{vav}{alef}{re}'   (delete) // -VAR
+        // -VAR requires at least 4 characters remaining so short nouns and
+        // place names (khanevar "household", sabzevar, ostovar) do not collide
+        // with khan, sabz "green", ast "is".
+        '{vav}{alef}{re}'   ($(cursor != p1) delete) // -VAR
         '{nun}{alef}{kaf}'  (delete) // -NAK
         '{gaf}{alef}{re}'   (delete) // -GAR
       )
@@ -450,7 +530,7 @@ define stem as (
     unset remove_verb_person_endings
     try ( saw_present_prefix set remove_verb_person_endings )
 
-    Protect_Lexical_AN
+    Protect_Lexical
     // HPS as described in the paper uses a POS tagger.  We don't have that
     // information so we use a heuristic and try noun/adjective endings first,
     // then verb endings.
