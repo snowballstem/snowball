@@ -1,4 +1,4 @@
-up to: 29d552b4e777526180270a828fed4b0ecc7bb62f
+up to: cff0deb1615976e9689f5948d228c5cca8e4d492
 
 Snowball 3.3.0 (UNRELEASED)
 ===========================
@@ -32,6 +32,9 @@ Compiler changes
 
 * Optimisations:
 
+    Canonicalise an empty `among` starter which is equivalent to there being no
+    among starter.
+
 * Code quality:
 
 * Other changes:
@@ -46,6 +49,17 @@ Generic code generation changes
     impact should be low, but this is still meant to work.
     The generated code is unchanged for all the algorithms we ship.
 
+    Improve line numbers attached to some node
+    Set the appropriate line number for `not`, `goto`, `gopast`, relational
+    operators (`==`, `<`, etc), comparisons which evaluate as always
+    true/false, names in relational operators.
+    Improve line numbers reported for nodes synthesised during optimisations.
+    These were using the current line number from the tokeniser, which will
+    often be on a later line.  Now we take the line number from the most
+    appropriate parsed node.
+    Some of these line numbers can be seen in the code generated with
+    `-comments`.
+
 * Optimisations:
 
     Hoist common commands from among actions
@@ -59,6 +73,15 @@ Generic code generation changes
     target languages where there isn't a compiler to spot the repeated
     code and pull it out.
 
+    Sink common trailing commands from among actions
+    We now check if all the actions in an among end with same command(s).
+    If they do we can remove these commands from each action and put them
+    back once after the generated code for the `among`.
+    This reduces the size of the generated code, which is useful for
+    target languages where there isn't a compiler to spot the repeated
+    code and pull it out.
+    It may also enable further optimisations (e.g. #325).
+
 * Code quality:
 
 * Documentation:
@@ -69,6 +92,17 @@ Ada
 ---
 
 * Bug fixes:
+
+    Fix duplicate among tables with functions
+    The among functions get sequential positive integers, but the
+    numbering in the tables skip duplicate among tables, while the
+    numbering in the handler function increased the counter for
+    duplicate among tables as well.  This only mattered if there
+    was another among using functions after the duplicate one.
+    This bug has existed since fabefce1fc24e1751a0128188eecb92f8e0d0286
+    in v3.2.0, but nothing triggered it the changes to hoist/sink common
+    leading/trailing among commands which now results in duplicate amongs in
+    one of the runtime tests, which triggered this bug.
 
 * Optimisations:
 
@@ -137,6 +171,16 @@ Dart
 
 * Optimisations:
 
+    Avoid creating a substring
+    According to its documentation, Dart's String objects are immutable
+    so String.substring() presumably makes a copy.  We're wanting to
+    compare a string against a substring at a known offset in the
+    other string, which we can do with String.startsWith() by passing
+    its optional index argument.
+    This should make testing a literal string in backwardmode a bit
+    faster, but I don't have a Dart dev environment set up so I have
+    not tried to profile.
+
 * Code quality:
 
 * Documentation:
@@ -187,6 +231,17 @@ Pascal
 
 * Bug fixes:
 
+    Fix codegen with duplicate amongs
+    We were generating duplicate declarations of among tables for such
+    amongs.
+    This bug has existed since fabefce1fc24e1751a0128188eecb92f8e0d0286
+    in v3.2.0, but previously only tamil.sbl had duplicate among tables
+    and that's UTF-8 only, whereas we only support ISO-8859-1 for Pascal
+    currently.
+    However hoisting/sinking common leading/trailing among commands now
+    results in duplicate amongs in one of the runtime tests, which
+    triggered this bug.
+
 * Optimisations:
 
 * Code quality:
@@ -225,6 +280,12 @@ Python
 
 * Other changes:
 
+    python/setup.py: Exclude requested classifiers
+    We've now requested trove classifiers for all the stemmers we have
+    PRs for which aren't on the list.  It seems request processing is
+    slow, so just pre-exclude them all for now so each PR doesn't have to
+    worry about this.
+
 Rust
 ----
 
@@ -259,6 +320,10 @@ Snowball Language Changes
 
 New stemming algorithms
 -----------------------
+
+    Add Azerbaijani stemmer
+    Author: Ismat Samadov <51861011+ismatsamadov@users.noreply.github.com>
+    Fixes: #322
 
 Behavioural changes to existing algorithms
 ------------------------------------------
@@ -311,7 +376,7 @@ Behavioural changes to existing algorithms
 
 * Persian:
 
-    persian: Stop -ANI and -GI cutting inside the word
+    Stop -ANI and -GI cutting inside the word
     Removing all of -ANI or -GI sometimes cut into the base word:
     irani -> ir, ostani -> ost, farhangi -> farhan, ahangi -> ahan (iron).
     - -ANI: remove only the final ye, so the next pass applies the -AN rule
@@ -319,6 +384,24 @@ Behavioural changes to existing algorithms
     - -GI after nun or re: remove only the ye, keeping the gaf that belongs
       to the word (farhangi -> farhang, bozorgi -> bozorg).  This check
       runs outside the setlimit because the nun or re can sit before p1.
+    Author: Navid Kashani <navid.kashani@gmail.com>
+    See #304.
+
+    Fold ezafe forms of heh (#324)
+    Ezafe after a silent heh is written as U+06C0 (HEH WITH YEH ABOVE) or as
+    heh followed by U+0654 (HAMZA ABOVE).  Fold U+06C0 to heh and delete
+    U+0654, so these forms stem the same as plain heh.
+    Author: Saeid Darvish <saeiddrv@proton.me>
+    See #304.
+
+    Handle joined mi- and nemi- prefixes without ZWNJ
+    Infer a missing half-space (ZWNJ) after leading mi- and nemi- when the
+    word contains no ZWNJ, has at least two characters after the prefix, and
+    ends in dal, te, or mim (covering most verb endings while excluding
+    nouns/adjectives in ye, nun, etc.).
+    - Joined nemi-: sets saw_present_prefix without stripping nemi-.
+    - Joined mi-: checks stem-initial letters with nested non-verb exclusions
+      (meybod, micro-, microbe, meidavud), plus exact mitavan (می‌توان).
     Author: Navid Kashani <navid.kashani@gmail.com>
     See #304.
 
@@ -359,6 +442,18 @@ Optimisations to existing algorithms
 
 * Dutch:
 
+    Optimise setting p1 and p2
+    About 2.1% faster for C.
+
+    Use setlimit on a substring
+    This is a little more efficient (~0.7%) than checking the cursor after
+    the substring has matched.
+
+    Merge two adjacent `backwards` blocks
+    Everything in the first block is inside `do` so the cursor and
+    limit will be unchanged, so this avoids generate code to restore
+    and reset them.
+
 * English:
 
 * Early Modern English:
@@ -379,6 +474,14 @@ Optimisations to existing algorithms
 
 * Hungarian:
 
+    Optimise mark_regions
+    Most Hungarian words start with a non-vowel, so we now `goto v` and see
+    whether the word starts with a vowel based on the cursor value.
+    We also now make use of the observation that suffix removals can only
+    happen in R1, so we now exit early if R1 is empty.
+    This is ~1.4% faster for stemming the sample vocabulary (C code timed
+    with cachegrind).
+
 * Indonesian:
 
 * Irish:
@@ -392,6 +495,27 @@ Optimisations to existing algorithms
 * Norwegian:
 
 * Persian:
+
+    Refactor Stem_Verb
+    Move most cases to the first among (which means the moved ones now do
+    one fewer among lookup).
+    This leaves only the cases which are conditional on the
+    `remove_verb_person_endings` flag in the second `among`, which means we
+    can skip can check the flag first and skip the `among` if it isn't set.
+    This should give exactly equivalent results.
+    This is ~3.6% faster for stemming the sample vocabulary (C code timed
+    with cachegrind).
+
+    Get rid of 3 cases which can never match
+    These are all dominated by cases in the previous `among` (and R1 is
+    set 3 characters in so will always be true for these because of
+    the {re}{fe}{te}).  Luckily the previous `among` handles them as
+    we would here.
+    Saeid Darvish noted that the third one is not a correct Persian word at
+    all, and was included by mistake, so we've just removed that one.  The
+    other two are commented out with a note.
+    The output of the stemmer for any input should be unchanged.
+    See #304
 
 * Polish:
 
@@ -409,13 +533,16 @@ Optimisations to existing algorithms
 
 * Tamil:
 
-    tamil: Simplify code in remove_vetrumai_urupukal
+    Simplify code in remove_vetrumai_urupukal
 
 * Turkish:
 
+    Use among in check_vowel_harmony
+    About 1.0% speedup for C.
+
 * Yiddish:
 
-    yiddish.sbl: Optimise the prelude loop
+    Optimise the prelude loop
     None of the replacements serve as a basis for a further replacement,
     so use `gopast` so we look for the next replacement starting after
     the current one.
@@ -427,10 +554,10 @@ Optimisations to existing algorithms
     The total speedup on the sample vocabulary is ~19.5% (measured with
     cachegrind).
 
-    yiddish.sbl: Use among for prefix marking
+    Use among for prefix marking
     About 2% faster on our sample vocabulary, according to cachegrind.
 
-    yiddish.sbl: Reduce alefBeys grouping
+    Reduce alefBeys grouping
     Remove entries which we normalise in `prelude` so will never match.
     Mostly this improves the code coverage report.
     It makes no difference for languages which implement grouping tests with
@@ -482,22 +609,13 @@ Code clarity improvements to existing algorithms
 
 * Lithuanian:
 
+    Fix examples in comments. See #263
+
 * Nepali:
 
 * Norwegian:
 
 * Persian:
-
-    persian: Get rid of 3 cases which can never match
-    These are all dominated by cases in the previous `among` (and R1 is
-    set 3 characters in so will always be true for these because of
-    the {re}{fe}{te}).  Luckily the previous `among` handles them as
-    we would here.
-    Saeid Darvish noted that the third one is not a correct Persian word at
-    all, and was included by mistake, so we've just removed that one.  The
-    other two are commented out with a note.
-    The output of the stemmer for any input should be unchanged.
-    See #304
 
 * Polish:
 
@@ -519,10 +637,18 @@ Code clarity improvements to existing algorithms
 
 * Yiddish:
 
-    yiddish.sbl: Clean up code layout and comments
+    Clean up code layout and comments
 
 Build system
 ------------
+
+    GNUmakefile: Add targets to assist benchmarking
+    Use BENCH_SUFFIX in benchmark-diff
+    If specified, the file with BENCH_SUFFIX is passed as the first
+    argument to cg_estimate, so will be used as the basis for comparison.
+    To assist this, cg_estimate now skips any file it has already
+    processed, so an explicit file which is also expanded from a
+    wildcard is only shown once.
 
 libstemmer
 ----------
@@ -530,8 +656,17 @@ libstemmer
 Testsuite
 ---------
 
+    Add test for `empty among` error
+
 Documentation
 -------------
+
+    CONTRIBUTING.rst:
+    + Add section on tokenisation
+    + Update for changes to how the website is built
+    + Expand on stopword lists.  Note the issue with some stopwords having other meanings.
+    + Drop website news entry
+    + Expand on adding to stemmer index
 
 Snowball 3.2.1 (2026-12-02)
 ===========================
