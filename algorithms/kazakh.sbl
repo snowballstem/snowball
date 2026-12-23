@@ -33,7 +33,7 @@
  * Finally, when a vowel-initial suffix was removed, the alternation it
  * caused on the base-final consonant is undone (б -> п, ғ -> қ, г -> к) and
  * an elided narrow vowel is restored before a final н, з or қ (орн -> орын,
- * халқ -> халық, ауз -> ауыз).
+ * халқ -> халық, ауз -> ауыз) and in a few listed roots (мүлк -> мүлік).
  *
  * What is deliberately not stripped, and why.  Only the first two items
  * were tested as retrieval variants (BM25 recall@10 over 132 judged
@@ -201,13 +201,15 @@ backwardmode (
     // and one ending in ь usually is (автомобиль -> автомобильдер).
     // Surnames in -ев after a back vowel take back suffixes in practice
     // (Тоқаевтың, Назарбаевқа), so -ев is skipped when the vowel before it
-    // is back.
+    // is back.  қауіп has a back and a front vowel and keeps front suffixes
+    // when it loses the second (қаупі).
     define back_ok as (
         not ( goto strong strong_front )
         or ( test ( '{e}{v}' goto strong strong_back ) )
     )
     define front_ok as (
-        ( test ('{k}' or '{g}' or '{'}') ) or not ( goto strong strong_back )
+        ( test ('{k}' or '{g}' or '{'}' or ('{q}{a}{u}{p}' atlimit)) )
+        or not ( goto strong strong_back )
     )
 
     define tense as (
@@ -549,9 +551,19 @@ backwardmode (
             )
         )
         // restore the narrow vowel elided before a possessive suffix:
-        // орн-ы -> орын, халқ-ы -> халық, ауз-ы -> ауыз
+        // орн-ы -> орын, халқ-ы -> халық, ауз-ы -> ауыз.  Before к, п and л
+        // the roots are listed, because парк-і, түлкі and жалпы look the
+        // same: мүлік ерік көрік бөрік, әріп кейіп қауіп, ғұрып қалып
+        // құлып, ауыл.
         do (
             [substring] among (
+                '{k}' ( test ( among ( '{m}{u"}{l}' '{e}{r}' '{k}{o"}{r}' '{b}{o"}{r}' )
+                               atlimit ) <- '{i-}{k}' )
+                '{p}' ( ( test ( among ( '{a"}{r}' '{k}{e}{i`}' '{q}{a}{u}' )
+                                 atlimit ) <- '{i-}{p}' ) or
+                        ( test ( among ( '{gh}{u-}{r}' '{q}{a}{l}' '{q}{u-}{l}' )
+                                 atlimit ) <- '{y}{p}' ) )
+                '{l}' ( test ( '{a}{u}' atlimit ) <- '{y}{l}' )
                 '{n}' ( test non-vowel ( back_ok <- '{y}{n}' ) or ( <- '{i-}{n}' ) )
                 '{q}' ( test non-vowel <- '{y}{q}' )
                 '{z}' ( test ( non-vowel or '{u}' ) ( back_ok <- '{y}{z}' ) or ( <- '{i-}{z}' ) )
