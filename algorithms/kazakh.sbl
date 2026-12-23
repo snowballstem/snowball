@@ -173,8 +173,8 @@ define vowel        strong + '{u}{i}{iu}'
 // as after a voiceless consonant (клубтар, педагогтер, Тоқаевтың).
 define voiceless    '{p}{t}{k}{q}{s}{sh}{f}{kh}{ts}{ch}{shch}{h}{b}{v}{g}{d}'
 // Consonants that may precede another consonant at the end of a root
-// (айт, тарт, құрт).
-define sonorant     '{l}{r}{n}{ng}{i`}'
+// (айт, тарт, құрт).  Not ң, which has a -да/-де verb after it (алаң-да).
+define sonorant     '{l}{r}{n}{i`}'
 
 // p1 is the shortest stem a suffix may leave.  It keeps the first vowel, and
 // is at least three letters, or two letters ending in a non-vowel: ел and іс
