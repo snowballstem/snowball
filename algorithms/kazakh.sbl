@@ -497,7 +497,17 @@ backwardmode (
     // салық, басшы, мүше and the like are left whole.  -лық/-лік is also
     // matched in the voiced shape it has before a possessive vowel
     // (шаруашылығ-ы), so both forms reach the same stem.
+    //
+    // -шы/-ші on a listed root in -ын/-ін is tried first.  ойыншы (player) is
+    // ойын + -шы, where the ordinal -ншы would leave ой (thought).  алтыншы
+    // (sixth) and үшінші (third) are ordinals, although алтын (gold) and үшін
+    // (for) are listed.
     define derivation as (
+      (
+        ['{sh}{y}' or '{sh}{i-}'] '{n}'
+        not ( among ( '{a}{l}{t}{y}' '{u"}{sh}{i-}' ) atlimit )
+        yn_root delete
+      ) or (
         [substring] among (
             '{l}{y}{q}' '{d}{y}{q}' '{t}{y}{q}' '{l}{y}{gh}' '{d}{y}{gh}' '{t}{y}{gh}'
             '{l}{y}' '{n}{sh}{y}' '{sh}{y}' '{sh}{a}'
@@ -511,6 +521,7 @@ backwardmode (
             '{u}{sh}{i-}' ( front_ok test ( loop 2 gopast strong ) )
         )
         two_syllables delete
+      )
     )
 
     // Participles once the nominal suffixes are off (болғандар -> болған,
