@@ -67,13 +67,11 @@
  *     (жасайтын gives жаса).  With a nominal suffix on top the nominal
  *     chain reads -ын as possessive + accusative there too, so жасайтынын
  *     gives жасайт;
- *   - the reflexive -ын/-ін, on the argument that it ends too many roots
- *     (дайын, ақын, тұрғын, жақын).  Not stripping it protects those four
- *     words only inside the verb chain.  The nominal chain reads their -ын
- *     as possessive -ы plus accusative -н, so the output has дайын -> дай,
- *     ақын -> ақ, тұрғын -> тұрық, жақын -> жақ, and also қиын -> қиы,
- *     мүмкін -> мүмк.  Leaving the reflexive alone protects none of them.
- *     Whether roots in -ын/-ін deserve a guard is an open question;
+ *   - the reflexive -ын/-ін, because it ends many roots (дайын, ақын,
+ *     тұрғын, жақын).  The nominal chain would still read their -ын as
+ *     possessive -ы plus accusative -н, so the commonest such roots are
+ *     listed in yn_root.  A general rule would not do, because жолын,
+ *     санын and өзін have the same shape and are inflected;
  *   - the past participle -ған/-ген and converb -ып/-іп on a one-syllable
  *     base (болған, айтқан, келген, болып).  The author's judgment, not a
  *     count, is that one-syllable verbs are mostly auxiliaries whose
@@ -97,6 +95,7 @@ routines (
     verbalizer
     nominal_chain
     case
+    yn_root
     possessive_n
     possessive
     plural
@@ -311,10 +310,34 @@ backwardmode (
         try verbalizer
     )
 
+    // The commonest roots in -ын/-ін, without their н.  Read as possessive
+    // + -н they would give the stem of another word: орын (place) ор (pit),
+    // ақын (poet) ақ (white), үшін (for) үш (three).
+    define yn_root as ( among (
+        // үшін кейін дейін мүмкін орын кәсіпорын алтын ақын бұрын жақын шағын
+        // сайын ойын ұзын еркін айқын тұрғын жауын қиын дүркін латын дайын
+        // толқын салқын отын арғын қуғын жарқын күлгін мәтін бүтін мүсін мойын
+        // ағын мұрын жойқын шығын сүргін қарын бүгін түтін дарын
+            '{u"}{sh}{i-}' '{k}{e}{i`}{i-}' '{d}{e}{i`}{i-}' '{m}{u"}{m}{k}{i-}'
+            '{o}{r}{y}' '{k}{a"}{s}{i-}{p}{o}{r}{y}' '{a}{l}{t}{y}' '{a}{q}{y}'
+            '{b}{u-}{r}{y}' '{zh}{a}{q}{y}' '{sh}{a}{gh}{y}' '{s}{a}{i`}{y}'
+            '{o}{i`}{y}' '{u-}{z}{y}' '{e}{r}{k}{i-}' '{a}{i`}{q}{y}'
+            '{t}{u-}{r}{gh}{y}' '{zh}{a}{u}{y}' '{q}{i}{y}' '{d}{u"}{r}{k}{i-}'
+            '{l}{a}{t}{y}' '{d}{a}{i`}{y}' '{t}{o}{l}{q}{y}' '{s}{a}{l}{q}{y}'
+            '{o}{t}{y}' '{a}{r}{gh}{y}' '{q}{u}{gh}{y}' '{zh}{a}{r}{q}{y}'
+            '{k}{u"}{l}{g}{i-}' '{m}{a"}{t}{i-}' '{b}{u"}{t}{i-}' '{m}{u"}{s}{i-}'
+            '{m}{o}{i`}{y}' '{a}{gh}{y}' '{m}{u-}{r}{y}' '{zh}{o}{i`}{q}{y}'
+            '{sh}{y}{gh}{y}' '{s}{u"}{r}{g}{i-}' '{q}{a}{r}{y}' '{b}{u"}{g}{i-}'
+            '{t}{u"}{t}{i-}' '{d}{a}{r}{y}'
+        ) atlimit
+    )
+
     // The -н that the 3rd person possessive takes before the accusative
     // (бала-сы-н, кітаб-ы-н) and before -да/-нан (аудан-ы-н-да).  Only the
     // -н goes here; the possessive slot takes the vowel.
-    define possessive_n as ( ['{n}'] test ('{y}' or '{i-}') delete )
+    define possessive_n as (
+        ['{n}'] test ('{y}' or '{i-}') not yn_root delete
+    )
 
     // Case, followed at once by the possessive under it.  The possessive
     // must be taken before the loop comes round to the case slot again,
@@ -332,8 +355,10 @@ backwardmode (
             // (болған-ы, not *болға-ны).  After -да and -о the н is far
             // more often the end of the root (аудан-ы, чемпион-ы), at the
             // cost of руда-ны and видео-ны.
-            '{n}{y}' ( back_ok test vowel not among ('{gh}{a}' '{q}{a}' '{d}{a}' '{o}') )
-            '{n}{i-}' ( front_ok test vowel not among ('{g}{e}' '{k}{e}') )
+            '{n}{y}' ( back_ok test vowel not yn_root
+                       not among ('{gh}{a}' '{q}{a}' '{d}{a}' '{o}') )
+            '{n}{i-}' ( front_ok test vowel not yn_root
+                        not among ('{g}{e}' '{k}{e}') )
             // allomorphs after a voiced sound; -ды also covers the past
             // tense on a vowel stem that the verb chain declined
             '{d}{y}{ng}' '{d}{a}{n}' '{d}{a}' '{d}{y}' '{gh}{a}'
