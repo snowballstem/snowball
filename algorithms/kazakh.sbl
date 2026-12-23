@@ -322,9 +322,9 @@ backwardmode (
     define case as (
         (
           [substring] among (
-            // allomorphs after a vowel or н/ң
-            '{n}{y}{ng}' '{n}{a}{n}' ( back_ok test ( vowel or '{n}' or '{ng}' ) )
-            '{n}{i-}{ng}' '{n}{e}{n}' ( front_ok test ( vowel or '{n}' or '{ng}' ) )
+            // allomorphs after a vowel or a nasal (адам-ның, адам-нан)
+            '{n}{y}{ng}' '{n}{a}{n}' ( back_ok test ( vowel or '{m}' or '{n}' or '{ng}' ) )
+            '{n}{i-}{ng}' '{n}{e}{n}' ( front_ok test ( vowel or '{m}' or '{n}' or '{ng}' ) )
             // dative after a possessive (бала-сы-на)
             '{n}{a}' ( back_ok test ('{y}' or '{i-}') )
             '{n}{e}' ( front_ok test ('{y}' or '{i-}') )
