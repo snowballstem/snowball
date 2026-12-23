@@ -185,8 +185,6 @@ The mechanics of adding the algorithm description are:
 
 * Link to your new `stemmer.tt` from `algorithms/index.tt`.
 
-* Add a news entry to `index.tt`.
-
 * If the new language is written right-to-left (RTL) then add it to the check
   in `demo.tt` (search for `rtl` to find the place to change).  Don't worry
   about updating the demo for your new stemmer - that process is now automated
