@@ -28,7 +28,7 @@ externals ( stem )
 
 integers ( p2 p3 p4 protect )
 
-groupings ( vowel back_vowel front_vowel ai_vowel ei_vowel ou_vowel round_front_vowel soft_vowel n_buffer_vowel )
+groupings ( vowel back_vowel front_vowel ai_vowel ei_vowel ou_vowel round_front_vowel soft_vowel n_buffer_vowel dot_above )
 
 stringescapes { }
 
@@ -71,9 +71,11 @@ define soft_vowel '{schwa}i{u"}'
 // Azerbaijani has hardly any words that begin with ı (işıq, ildırım and ilıq begin with i),
 // and of the rules that tell ı from i only vowel harmony can see an initial vowel, after a
 // stem of one syllable. An I later in a word in capitals (BAKI) is left as it comes.
+// Few words have the dot, so look for one before going through every i.
+define dot_above '{dot}'
 define prelude as (
   do ( ['{i}'] <- 'i' )
-  do repeat ( gopast 'i' try ([atleast 1 '{dot}'] delete ) )
+  do ( test gopast dot_above  repeat ( gopast 'i' try ([atleast 1 '{dot}'] delete ) ) )
 )
 
 define more_than_one_syllable_word as (
