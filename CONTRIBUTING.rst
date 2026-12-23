@@ -18,7 +18,8 @@ Adding a new stemming algorithm
 ===============================
 
 To add a new stemming algorithm you need to submit PRs against three
-repositories.  See below for details of what's needed in each of
+repositories.  If you have a stopword list, we keep those in their own
+separate repository.  See below for details of what's needed in each of
 these.
 
 Name the branch the same for at least `snowball` and `snowball-data` and push
@@ -170,19 +171,6 @@ The mechanics of adding the algorithm description are:
   existing `stemmer.tt` files for other algorithms for how to use these
   macros.
 
-* Optional: If you have a stopword list, add that as `stop.txt` in your new
-  subdirectory.  The `generate` script checks if such a file exists and if it
-  does a link to it is automatically added.
-
-  One potential issue with stopword lists is cases where a stopword has another
-  meaning - some English examples: "can" is also a metal container, "may" is
-  also a month, "will" is a legal document saying how to deal with a deceased
-  person's estate, "might" also means "power", "must" is the fruit juice that's
-  fermented to make wine, "us" is an abbreviation for United States (at least
-  if stopping happens after case folding).  Please review your list with this
-  in mind.  It's better not to include a stopword than for a search system to
-  remove a word which may carry useful meaning.
-
 * Link to your new `stemmer.tt` from `algorithms/index.tt`.  If it falls into
   one of the existing existing language families, add it to that sublist; if
   it's in the same family as an existing stemmer but there's no sublist then
@@ -194,6 +182,28 @@ The mechanics of adding the algorithm description are:
   in `demo.tt` (search for `rtl` to find the place to change).  Don't worry
   about updating the demo for your new stemmer - that process is now automated
   as part of building the website.
+
+snowball-stopwords repo
+-----------------------
+
+This is entirely optional, but if you have a stopword list with a suitable
+licence you can add that to this repo.
+
+The file should be in the `stopwords/` subdirectory and named to match the
+language name used for the stemmer, so e.g. for French, the stemmer source
+is `french.sbl` so the stopword file should be `stopwords/french.txt`.
+
+This file should be UTF-8 encoded, without a byte-order mark.  The file
+can contain comments - see `README.rst` in the repo for the format.
+
+One potential issue with stopword lists is cases where a stopword has another
+meaning - some English examples: "can" is also a metal container, "may" is
+also a month, "will" is a legal document saying how to deal with a deceased
+person's estate, "might" also means "power", "must" is the fruit juice that's
+fermented to make wine, "us" is an abbreviation for United States (at least
+if stopping happens after case folding).  Please review your list with this
+in mind.  It's better not to include a stopword than for a search system to
+remove a word which may carry useful meaning.
 
 Adding a new programming language generator
 ===========================================
