@@ -1462,6 +1462,7 @@ static struct node * read_C(struct analyser * a) {
             return p;
         }
         case c_not: {
+            int not_line = t->line_number;
             struct node * subcommand = read_C(a);
             switch (subcommand->type) {
                 case c_booltest:
@@ -1473,10 +1474,12 @@ static struct node * read_C(struct analyser * a) {
                 case c_next: {
                     // `not next` -> compare `cursor` and `limit`.
                     int mode = a->mode;
-                    struct node * n = new_node(a, mode == m_forward ? c_ge : c_le);
+                    int cmp_op = (mode == m_forward ? c_ge : c_le);
+                    int line = subcommand->line_number;
+                    struct node * n = new_node_at_line(a, cmp_op, line);
                     n->left = subcommand;
                     n->left->type = c_cursor;
-                    n->AE = new_node_at_line(a, c_limit, n->left->line_number);
+                    n->AE = new_node_at_line(a, c_limit, line);
                     return n;
                 }
                 case c_eq:
@@ -1489,7 +1492,7 @@ static struct node * read_C(struct analyser * a) {
                     subcommand->type ^= 1;
                     return subcommand;
             }
-            struct node * p = new_node(a, token);
+            struct node * p = new_node_at_line(a, token, not_line);
             p->left = subcommand;
             return p;
         }
@@ -1523,6 +1526,7 @@ static struct node * read_C(struct analyser * a) {
         }
         case c_goto:
         case c_gopast: {
+            int go_line = t->line_number;
             struct node * subcommand = read_C(a);
             if (subcommand->type == c_grouping || subcommand->type == c_non) {
                 /* We synthesise special commands for "goto" or "gopast" when
@@ -1554,7 +1558,7 @@ static struct node * read_C(struct analyser * a) {
                 return subcommand;
             }
 
-            struct node * p = new_node(a, token);
+            struct node * p = new_node_at_line(a, token, go_line);
             p->left = subcommand;
             return p;
         }
@@ -1813,6 +1817,7 @@ report_assumed_rel_op_error:
                         // code warnings after an error.
                         eval_constant_expr = true;
 handle_rel_op: ;
+                        int cmp_line = t->line_number;
                         struct node * lhs = n;
                         struct node * rhs = read_AE(a, NULL, 0);
                         if (eval_constant_expr &&
@@ -1844,9 +1849,10 @@ handle_rel_op: ;
                                             name_of_token(t->token));
                                     exit(1);
                             }
-                            n = new_node(a, result ? c_true : c_false);
+                            n = new_node_at_line(a, result ? c_true : c_false,
+                                                 cmp_line);
                         } else {
-                            n = new_node(a, token);
+                            n = new_node_at_line(a, token, cmp_line);
                             n->left = lhs;
                             n->AE = rhs;
                             normalise_comparison(n);
@@ -1870,6 +1876,7 @@ handle_rel_op: ;
                 return new_node_at_line(a, c_dollar, dollar_line);
             }
 
+            int name_line = t->line_number;
             struct name * q = find_name(a);
             if (q && q->type == t_string) {
                 /* Assume for now that $ on string both initialises and uses
@@ -1911,7 +1918,7 @@ handle_rel_op: ;
                 case c_ge:
                 case c_lt:
                 case c_le:
-                    p->left = new_node(a, c_name);
+                    p->left = new_node_at_line(a, c_name, name_line);
                     p->left->name = q;
                     p->AE = read_AE(a, NULL, 0);
                     normalise_comparison(p);
