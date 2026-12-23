@@ -176,22 +176,18 @@ define voiceless    '{p}{t}{k}{q}{s}{sh}{f}{kh}{ts}{ch}{shch}{h}{b}{v}{g}{d}'
 // (айт, тарт, құрт).
 define sonorant     '{l}{r}{n}{ng}{i`}'
 
+// p1 is the shortest stem a suffix may leave.  It keeps the first vowel, and
+// is at least three letters, or two letters ending in a non-vowel: ел and іс
+// are possible stems, ау and ба are not.
 define mark_regions as (
     $p1 = limit
     do ( gopast vowel setmark p1 )
+    do ( next  try vowel  try next  $(cursor > p1)  setmark p1 )
 )
 
 backwardmode (
 
-    // p1 <= cursor keeps the first vowel in the stem.  The stem is then at
-    // least three letters, or two letters ending in a non-vowel.  That
-    // second test does not itself look for a vowel.  Together with p1, a
-    // two-letter stem is a vowel plus a consonant, so ел and іс pass and
-    // ау and ба do not.
-    define base_ok as (
-        $p1 <= cursor
-        ( test hop 3 ) or ( test non-vowel test hop 2 )
-    )
+    define base_ok as ( $p1 <= cursor )
 
     // Two non-glide vowels before the cursor (ау, оқу count as one).
     define two_syllables as test ( loop 2 gopast strong )
