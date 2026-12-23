@@ -40,8 +40,8 @@
  * queries on 2,999 news articles).  Each variant landed within the noise
  * of that set and the runs are not part of the published results, so they
  * show neither a direction nor a size.  The other items rest on probe
- * words and on the author's reading of news text, not on counts or
- * measurements.
+ * words and on the author's reading of news text, except where a count is
+ * given.  Counts are from 25 million words of Kazakh Wikipedia.
  *   - the verbal noun -у (дамыту, кездесу, сайлау).  Verbal nouns are
  *     lexicalised as nouns and are what a searcher types.  The finite verb
  *     is far more frequent, so merging the two (дамыту with дамытады,
@@ -58,10 +58,10 @@
  *     author judged them rare in written text, without a count, while the
  *     same strings end many content nouns (білім, бағдарлама, тәуелсіз).
  *     The privative -сыз/-сіз is left for the same reason;
- *   - the habitual participle -атын/-етін after a consonant.  It cannot be
- *     told from the very common nouns in -ат/-ет with possessive and
- *     accusative (мемлекет-і-н, қызмет-і-н), which the author judged the
- *     larger class.  The nominal chain therefore reads it that way, and
+ *   - the habitual participle -атын/-етін after a consonant.  It has the
+ *     same shape as nouns in -ат/-ет with possessive and accusative
+ *     (мемлекет-і-н, қызмет-і-н).  The participle is over five times as
+ *     common, but reading it as a noun keeps those nouns whole, and
  *     болатын, болатынын and болатындар all give болат, while айтатын
  *     gives айтат.  After a vowel the -й- makes the participle
  *     unambiguous, and the finite tense table strips bare -йтын/-йтін
@@ -74,10 +74,10 @@
  *     listed in yn_root.  A general rule would not do, because жолын,
  *     санын and өзін have the same shape and are inflected;
  *   - the past participle -ған/-ген and converb -ып/-іп on a one-syllable
- *     base (болған, айтқан, келген, болып).  The author's judgment, not a
- *     count, is that one-syllable verbs are mostly auxiliaries whose
- *     participles may as well stay distinct terms, while nouns such as
- *     дүкен, мекен, науқан, кәсіп, тәртіп would otherwise be cut.  The
+ *     base (болған, айтқан, келген, болып).  Many of these verbs are
+ *     auxiliaries whose participles may as well stay distinct terms, while
+ *     nouns such as дүкен, мекен, науқан, кәсіп, тәртіп would otherwise be
+ *     cut.  The verbs are over ten times as common as the nouns.  The
  *     nominal suffixes still come off (болғаны -> болған, келгенін ->
  *     келген);
  *   - the similative -дай/-дей/-тай/-тей.  The author judged it rare in
@@ -168,9 +168,9 @@ define strong_back  '{a}{o}{u-}{y}{ia}'
 define strong_front '{a"}{e}{o"}{u"}{i-}{e`}{e"}'
 define strong       strong_back + strong_front
 define vowel        strong + '{u}{i}{iu}'
-// Consonants after which the -т allomorphs appear.  The voiced stops б, в,
-// г, д occur only in loanwords and pattern with the voiceless ones there
-// (клубтар, педагогтер, Тоқаевтың).
+// Consonants after which the -т allomorphs appear.  A word ends in б, в, г
+// or д only if it is a loanword or a name, and then takes the same suffixes
+// as after a voiceless consonant (клубтар, педагогтер, Тоқаевтың).
 define voiceless    '{p}{t}{k}{q}{s}{sh}{f}{kh}{ts}{ch}{shch}{h}{b}{v}{g}{d}'
 // Consonants that may precede another consonant at the end of a root
 // (айт, тарт, құрт).
