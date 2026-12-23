@@ -329,8 +329,10 @@ backwardmode (
             '{n}{a}' ( back_ok test ('{y}' or '{i-}') )
             '{n}{e}' ( front_ok test ('{y}' or '{i-}') )
             // accusative after a vowel, but not the -н of a participle
-            // (болған-ы, not *болға-ны)
-            '{n}{y}' ( back_ok test vowel not among ('{gh}{a}' '{q}{a}') )
+            // (болған-ы, not *болға-ны).  After -да and -о the н is far
+            // more often the end of the root (аудан-ы, чемпион-ы), at the
+            // cost of руда-ны and видео-ны.
+            '{n}{y}' ( back_ok test vowel not among ('{gh}{a}' '{q}{a}' '{d}{a}' '{o}') )
             '{n}{i-}' ( front_ok test vowel not among ('{g}{e}' '{k}{e}') )
             // allomorphs after a voiced sound; -ды also covers the past
             // tense on a vowel stem that the verb chain declined
