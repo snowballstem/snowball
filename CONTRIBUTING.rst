@@ -183,7 +183,12 @@ The mechanics of adding the algorithm description are:
   in mind.  It's better not to include a stopword than for a search system to
   remove a word which may carry useful meaning.
 
-* Link to your new `stemmer.tt` from `algorithms/index.tt`.
+* Link to your new `stemmer.tt` from `algorithms/index.tt`.  If it falls into
+  one of the existing existing language families, add it to that sublist; if
+  it's in the same family as an existing stemmer but there's no sublist then
+  consider creating one and moving the existing stemmer there too; otherwise
+  add it to the ungrouped stemmers.  Please preserve the alphabetical order
+  of these lists as that makes it easier for the reader to find an entry.
 
 * If the new language is written right-to-left (RTL) then add it to the check
   in `demo.tt` (search for `rtl` to find the place to change).  Don't worry
