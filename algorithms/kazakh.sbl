@@ -55,9 +55,11 @@
  *     with each other (өшіріл) but not with өшірді (өшір), and өшірілуі
  *     keeps its verbal noun and gives өшірілу;
  *   - the first and second person (-мын, -сың, -сыз, -м, -ң, ...).  The
- *     author judged them rare in written text, without a count, while the
- *     same strings end many content nouns (білім, бағдарлама, тәуелсіз).
- *     The privative -сыз/-сіз is left for the same reason;
+ *     same strings end many content nouns (білім, бағдарлама, тәуелсіз),
+ *     and the endings are only 0.5% of running words.  Two shapes are
+ *     removed because roots hardly ever have them: the plural possessive
+ *     (еліміз) and -м or -ң followed by the dative -а/-е (үйіме).  The
+ *     privative -сыз/-сіз is left for the same reason;
  *   - the habitual participle -атын/-етін after a consonant.  It has the
  *     same shape as nouns in -ат/-ет with possessive and accusative
  *     (мемлекет-і-н, қызмет-і-н).  The participle is over five times as
@@ -98,6 +100,7 @@ routines (
     case
     yn_root
     possessive_n
+    ma_root
     possessive
     plural
     locative_adjective
@@ -392,6 +395,14 @@ backwardmode (
         or ( possessive_n try possessive )
     )
 
+    // Roots in -ма/-ме that look like possessive + dative, without -ыма/-іме:
+    // әңгіме тоқыма ұңғыма қалқыма қышыма балқыма
+    define ma_root as ( among (
+            '{a"}{ng}{g}' '{t}{o}{q}' '{u-}{ng}{gh}'
+            '{q}{a}{l}{q}' '{q}{y}{sh}' '{b}{a}{l}{q}'
+        ) atlimit
+    )
+
     // Possessive.  -сы/-сі follows a vowel of a base of three letters or
     // more, and a base in consonant + ы/і is read as noun + -ы (жұмыс-ы,
     // облыс-ы) rather than as -сы on a stem in -ы, except after ш where
@@ -404,6 +415,16 @@ backwardmode (
             '{y}{m}{y}{z}' '{y}{ng}{y}{z}'
                 ( back_ok set vowel_suffix )
             '{i-}{m}{i-}{z}' '{i-}{ng}{i-}{z}'
+                ( front_ok set vowel_suffix )
+            // 1st and 2nd person with the dative -а/-е.  A root in м takes
+            // -ға/-ге (білім-ге), so in үй-ім-е the -ім is a suffix.
+            '{y}{m}{a}'
+                ( back_ok not ma_root set vowel_suffix )
+            '{i-}{m}{e}'
+                ( front_ok not ma_root set vowel_suffix )
+            '{y}{ng}{a}'
+                ( back_ok set vowel_suffix )
+            '{i-}{ng}{e}'
                 ( front_ok set vowel_suffix )
             '{m}{y}{z}' '{ng}{y}{z}' '{l}{a}{r}{y}' '{d}{a}{r}{y}' '{t}{a}{r}{y}'
                 ( back_ok )
