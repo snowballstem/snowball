@@ -342,16 +342,30 @@ backwardmode (
         '{ye}{nun}'         (delete) // -IN (also adjective derivation ending)
 
         // Other derivational noun endings (conservative set).
-        '{gaf}{alef}{heh}'  (delete) // -GAH
-        '{be}{alef}{nun}'   (delete) // -BAN
+        // -GAH requires at least 4 characters remaining so short lexicalised
+        // compounds (bashgah "club", dastgah "device", dadgah "court",
+        // paygah "base", didgah "viewpoint") do not collide with unrelated
+        // 3-letter words, while longer transparent forms (daneshgah,
+        // forudgah, namayeshgah, azmayeshgah) still strip.
+        '{gaf}{alef}{heh}'  ($(cursor != p1) delete) // -GAH
+        // -BAN is intentionally omitted: matching -BAN before -AN cut inside
+        // -b + -an plurals (saheban -> sah instead of saheb, mokhataban ->
+        // mokhat, davtalaban -> davtal) and caused collisions (mizban -> miz,
+        // mehraban -> mehr).  Leaving these to -AN fixes the plurals while
+        // keeping -ban/-bani pairs grouped together.
         '{gaf}{ye}' (                // -GI (abstract noun)
             // -GI after nun or re: remove only the ye.  In farhangi, ahangi
             // and bozorgi the gaf belongs to the word (farhang, ahang,
             // bozorg), and deleting all of -GI would leave farhan, ahan (iron)
             // and bozor.  Note that the {nun}/{re} doesn't need to be in R1.
+            // Deleting all of -GI requires at least 4 characters remaining so
+            // short words (zendegi "life", bastegi, haftegi, tazegi, sadegi)
+            // do not collide with unrelated 3-letter words (zend/zanad, bast,
+            // haft "seven"), while longer forms (khanevadegi, amadegi,
+            // residegi, aludegi) still strip.
             among (
               '{nun}' '{re}'  (<- '{gaf}')
-              ''              (delete)
+              ''              ($(cursor != p1) delete)
             )
         )
         '{ye}{te}'          (delete) // -YAT
@@ -364,7 +378,10 @@ backwardmode (
         // Adjective derivational endings (HPS list + common variants).
         '{alef}{nun}{heh}'  (delete) // -ANE
         '{mim}{nun}{dal}'   (delete) // -MAND
-        '{vav}{alef}{re}'   (delete) // -VAR
+        // -VAR requires at least 4 characters remaining so short nouns and
+        // place names (khanevar "household", sabzevar, ostovar) do not collide
+        // with khan, sabz "green", ast "is".
+        '{vav}{alef}{re}'   ($(cursor != p1) delete) // -VAR
         '{nun}{alef}{kaf}'  (delete) // -NAK
         '{gaf}{alef}{re}'   (delete) // -GAR
       )
