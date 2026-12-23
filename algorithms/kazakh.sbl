@@ -481,7 +481,8 @@ backwardmode (
     define temporal_adjective as (
         [substring] among (
             '{gh}{y}' ( back_ok )
-            '{g}{i-}' ( front_ok )
+            // -ингі is the loanword ending -инг with a possessive
+            '{g}{i-}' ( front_ok not '{i}{n}' )
             '{q}{y}' ( back_ok test voiceless )
             '{k}{i-}' ( front_ok test voiceless )
         )
@@ -535,13 +536,16 @@ backwardmode (
         vowel_suffix
         // undo the voicing a vowel-initial suffix caused on the base-final
         // consonant: кітаб-ы -> кітап, шаруашылығ-ы -> шаруашылық,
-        // жүрег-і -> жүрек.  г after a rounded vowel is left alone
-        // (педагог, диалог).
+        // жүрег-і -> жүрек.  It happens only after a vowel, so the б or г of
+        // герб-і and рейтинг-і belongs to the loanword.  So do б after у
+        // (клуб-ы) or in -штаб, and г after a rounded vowel (педагог,
+        // диалог).
         do (
             [substring] among (
-                '{b}'  ( <- '{p}' )
+                '{b}'  ( test vowel not ( test ('{u}' or '{sh}{t}{a}') ) <- '{p}' )
                 '{gh}' ( <- '{q}' )
-                '{g}'  ( not ( test ('{o}' or '{o"}' or '{u-}' or '{u"}' or '{u}') ) <- '{k}' )
+                '{g}'  ( test vowel
+                         not ( test ('{o}' or '{o"}' or '{u-}' or '{u"}' or '{u}') ) <- '{k}' )
             )
         )
         // restore the narrow vowel elided before a possessive suffix:
