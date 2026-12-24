@@ -72,10 +72,10 @@ stringdef o'   '{U+03CC}' // omicron with tonos
 stringdef u'   '{U+03CD}' // upsilon with tonos
 stringdef oo'  '{U+03CE}' // omega with tonos
 
-stringdef i:'  '{U+0390}' // iota with dialytika and tonos
+stringdef y:'  '{U+0390}' // iota with dialytika and tonos
 stringdef u:'  '{U+03B0}' // upsilon with dialytika and tonos
 
-stringdef i:   '{U+03CA}' // iota with dialytika
+stringdef y:   '{U+03CA}' // iota with dialytika
 stringdef u:   '{U+03CB}' // upsilon with dialytika
 
 stringdef A'   '{U+0386}' // Alpha with tonos
@@ -145,9 +145,9 @@ backwardmode (
         '{o'}' (<- '{o}')
         '{u'}' (<- '{u}')
         '{oo'}' (<- '{oo}')
-        '{i:'}' (<- '{i}')
+        '{y:'}' (<- '{y}')
         '{u:'}' (<- '{u}')
-        '{i:}' (<- '{i}')
+        '{y:}' (<- '{y}')
         '{u:}' (<- '{u}')
         '{A'}' (<- '{a}')
         '{E'}' (<- '{e}')
