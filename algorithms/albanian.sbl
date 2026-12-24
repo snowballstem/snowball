@@ -4,8 +4,8 @@
 // edisnord (https://github.com/edisnord/albanian-stemmer), where the
 // endings were pruned against Albanian corpus lexicons and the result was
 // checked on retrieval benchmarks and a hand-labelled sample. That repository
-// generates this file from its rules (albanian.json) and documents the
-// choices made; the comments below say why each part is there.
+// keeps the data and measurements behind the choices made; the comments below
+// say why each part is there.
 //
 // Like Romanian, Albanian suffixes its definite article and fuses it with the
 // case ending (mollë, molla, mollës, mollën, mollët, mollëve), so, as in the
@@ -58,9 +58,9 @@ define kgh 'kgh'
 
 // R1 is the region after the first 3 letters: no ending is removed
 // from them, so a stem keeps at least 3 letters.
-// pr1 and pr2 mark the usual Snowball regions (called R1 and R2 in the
-// rules file): pr1 after the first non-vowel following a vowel, pr2 the
-// same again from pr1. An ending marked InR1 or InR2 must also lie in it.
+// pr2 marks the usual Snowball region R2: after the first non-vowel
+// following a vowel, and the same again from there. An ending marked
+// InR2 must also lie in it.
 // An ending marked AfterV or AfterKGH must follow a vowel or k, g or h,
 // itself outside the first letters.
 // The other After... and NotAfter... routines test the letters before
