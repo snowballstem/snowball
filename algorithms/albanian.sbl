@@ -1,0 +1,225 @@
+// Albanian stemmer.
+//
+// A light, inflectional stemmer for keyword search, written for Snowball by
+// edisnord (https://github.com/edisnord/albanian-stemmer), where the
+// endings were pruned against Albanian corpus lexicons and the result was
+// checked on retrieval benchmarks and a hand-labelled sample. That repository
+// keeps the data and measurements behind the choices made; the comments below
+// say why each part is there.
+//
+// Like Romanian, Albanian suffixes its definite article and fuses it with the
+// case ending (mollë, molla, mollës, mollën, mollët, mollëve), so, as in the
+// Romanian stemmer, the article and case endings go first (step1, which also
+// holds the verb endings: punoj, punonte, punohet, punuar), then plural and
+// stem vowels (step2), then the stem's end is normalized (stem_end: sëmundj →
+// sëmund, libër → libr). Derived words mostly keep their own stems (punëtor),
+// except that an -oj verb meets the noun it is made from (kontrolloj,
+// kontroll), and a third step joins nouns of action in -im to their verb
+// (përdorimi, përdor). Stems can be shorter than any word (moll, semund).
+// Some endings also need certain letters before them (as in the Finnish and
+// Turkish stemmers), where a word's own letters look like the ending: -t only
+// after a vowel (mollët, but rast keeps its t), -nte not after e (punonte, but
+// dokumente), -së not after je (shtëpisë, but pjesë). Irregular forms
+// (vij, erdhi; dorë, duar) are not joined.
+//
+// ë and ç are folded first, so text typed without them, as much Albanian
+// text on the web is, stems the same.
+
+routines ( prelude exception mark_regions R1 S1 S2 InR2 AfterV AfterKGH AfterE
+    NotAfterI NotAfterE NotAfterOTI NotAfterS AfterU NotAfterIZBLST AfterVNotJE
+    AfterOANotIO NotAfterIOOrLongA NotAfterA NotAfterAEOUY step1 step2 step3
+    stem_end )
+
+externals ( stem )
+
+integers ( p1 s2 pr2 )
+
+groupings ( v kgh )
+
+stringescapes {}
+
+stringdef e"   '{U+00EB}'  // e diaeresis
+stringdef c,   '{U+00E7}'  // c cedilla
+
+// Fold the two Albanian diacritics, so that a word typed without them
+// (semundjes, molles) stems like its standard spelling.
+define prelude as (
+    do repeat goto (
+        [substring] among ( '{e"}' (<- 'e') '{c,}' (<- 'c') )
+    )
+)
+
+// Left whole: the endings would cut the bare word shorter than its other
+// forms (shtet would lose -et, but shteti and shtetet become shtet).
+define exception as ( 'shtet' atlimit )
+
+define v 'aeiouy'  // after folding, so e also stands for {e"}
+define kgh 'kgh'
+
+// R1 is the region after the first 3 letters: no ending is removed
+// from them, so a stem keeps at least 3 letters.
+// pr2 marks the usual Snowball region R2: after the first non-vowel
+// following a vowel, and the same again from there. An ending marked
+// InR2 must also lie in it.
+// An ending marked AfterV or AfterKGH must follow a vowel or k, g or h,
+// itself outside the first letters.
+// The other After... and NotAfter... routines test the letters before
+// an ending: it must follow one of them (After), or none (NotAfter).
+// Each keeps a frequent ending off the stems whose own letters end like
+// it; its comment names the ending, a form it takes and one it spares.
+define mark_regions as (
+    $p1 = limit
+    do ( hop 3 setmark p1 )
+    $s2 = limit  do ( hop 2 setmark s2 )
+    $pr2 = limit
+    do ( gopast v gopast non-v
+         gopast v gopast non-v setmark pr2 )
+)
+
+backwardmode (
+
+    define R1 as $p1 <= cursor
+    define S1 as not atlimit    // at least 1 letter precedes
+    define S2 as $s2 <= cursor  // at least 2 letters precede
+    define InR2 as ( R1 $pr2 <= cursor )
+    define AfterV as ( R1 test v )
+    define AfterKGH as ( R1 test kgh )
+    // -ra: gjëra, not mënyra
+    define AfterE as ( R1 test 'e' )
+    // -oj, -oni: punoni, not aksioni
+    define NotAfterI as ( R1 not 'i' )
+    // -nte, -jta: punonte, mbajti, not dokumente, drejta
+    define NotAfterE as ( R1 not 'e' )
+    // -ve, not after o or ti: shtëpive, not Kosovë, sportive
+    define NotAfterOTI as ( R1 not among ( 'o' 'ti' ) )
+    // -hem: lahem, not rëndësishëm
+    define NotAfterS as ( R1 not 's' )
+    // -jt: artikujt
+    define AfterU as ( R1 test 'u' )
+    // -em, not after iz, bl or st: hapem, not organizëm, problem, sistem
+    define NotAfterIZBLST as ( R1 not among ( 'iz' 'bl' 'st' ) )
+    // -së, after a vowel but not je: shtëpisë, not pjesë
+    define AfterVNotJE as ( R1 test v not 'je' )
+    // -nim, after o or a but not io: punonim, not bashkëpunim, funksionim
+    define AfterOANotIO as ( R1 test among ( 'o' 'a' (true) 'io' (false) ) )
+    // -n, -ne, -ni: punojnë, not aksione; after a, only if that leaves
+    // 3 letters (thanë, mban) or the a is of ua (gruan), as longer
+    // words mostly own the n: Tiranë, osmani
+    define NotAfterIOOrLongA as ( R1 not 'io'
+        not ( $p1 < cursor among ( 'a' (true) 'ua' (false) ) ) )
+    // -fsh, -fshin: not rrafsh, mëndafshin
+    define NotAfterA as ( R1 not 'a' )
+    // shm → sh: rëndësishme, not dëshmi
+    define NotAfterAEOUY as ( S1 not among ( 'a' 'e' 'o' 'u' 'y' ) )
+
+    // The longest ending of step1 in R1, if any, is removed.
+    define step1 as (
+        [substring] among (
+            // nouns, masculine: definite and oblique (mali, malin, malit; mjeku, mjekun)
+            'i' R1 'u' R1 'in' R1 'it' R1 'un' R1 'ut' R1
+            // after a stressed vowel (druri, drurin, drurit)
+            'rin' AfterKGH 'rit' AfterKGH
+            // nouns, feminine: definite and oblique (molla, mollën, mollës; lulja; shtëpisë)
+            'a' R1 'n' NotAfterIOOrLongA 's' AfterV 'en' R1 'es' R1 'ja' AfterV
+            'je' AfterV 'ne' NotAfterIOOrLongA 'se' AfterVNotJE
+            // neuter and plural definite (vitet, mollët, shtëpitë, mollat)
+            't' AfterV 'at' R1 'et' R1
+            // plural oblique and ablative (mollëve, maleve, fermerësh)
+            've' NotAfterOTI 'ash' R1 'ave' R1 'esh' R1 'eve' R1
+            // neuter plurals in -ra (plehra, plehrat, plehrave)
+            'ra' AfterE 'rat' AfterE 'rash' AfterE 'rave' AfterE
+            // verbs, present (punoj, punon, punojmë, punoni, punojnë)
+            'j' AfterV 'ej' R1 'ni' NotAfterIOOrLongA 'oj' NotAfterI 'on' NotAfterI
+            'eni' R1 'jme' R1 'jne' R1 'oni' NotAfterI 'ejme' R1 'ejne' R1 'ijme' R1
+            'ojme' NotAfterI 'ojne' NotAfterI
+            // imperfect (punoja, punonte, punonim, punonin)
+            'nim' AfterOANotIO 'nin' NotAfterIOOrLongA 'nit' NotAfterIOOrLongA
+            'nte' NotAfterE 'oja' AfterV 'oje' NotAfterI 'onim' NotAfterI
+            'onin' NotAfterI 'onit' NotAfterI 'onte' NotAfterI
+            // aorist (punova, punove, punoi, punuam, punuat, punuan)
+            'am' AfterKGH 'oi' R1 'ova' R1 'uam' R1 'uan' R1 'uat' R1
+            // participle (punuar, ujitur, mbjellë)
+            'ur' R1 'uar' R1
+            // non-active (mbillet, mbillen, punohet, punohej)
+            'em' NotAfterIZBLST 'emi' NotAfterIZBLST 'hej' R1 'hem' NotAfterS
+            'hen' AfterV 'het' AfterV 'ohu' R1 'esha' R1 'eshe' R1 'heni' R1 'ohej' R1
+            'ohem' R1 'ohen' R1 'ohet' R1 'eshim' R1 'eshin' R1 'eshit' R1 'hesha' R1
+            'heshe' R1 'ohemi' R1 'oheni' R1 'ohesh' R1 'heshim' R1 'heshin' R1
+            'heshit' R1 'ohesha' R1 'oheshe' R1 'oheshim' R1 'oheshin' R1 'oheshit' R1
+            // optative (punofsha, punoftë)
+            'fsh' NotAfterA 'ofsh' R1 'ofte' R1 'fshim' R1 'fshin' NotAfterA 'ofsha' R1
+            'ofshi' R1 'ofshim' R1 'ofshin' R1
+            // admirative (punuakam, punuaka); not a bare -ka, which is the
+            // root's k + -a of banka, maska, marka (hapka keeps its k)
+            'kam' R1 'kan' R1 'kane' R1 'kemi' R1 'keni' R1 'uaka' R1 'uake' R1
+            'uakam' R1 'uakan' R1 'uakemi' R1 'uakeni' R1
+            // declined participle (punuara, punuarit), non-active aorist (u punua)
+            'ua' R1 'ue' R1 'uem' R1 'uara' R1 'uare' R1 'uari' R1 'uarat' R1 'uarin' R1
+            'uarit' R1 'uarve' R1 'uarave' R1
+            // the stressed -i of shtëpi, energji, in every form (shtëpia, shtëpisë)
+            'ia' R1 'ine' R1 'ise' R1 'ish' R1 'ite' R1
+            // aorist and participle of vowel + j verbs (mbajti, luajtur, mbrojti, vërejtur)
+            'jta' NotAfterE 'jte' NotAfterE 'jti' NotAfterE 'jtem' AfterV 'jtet' AfterV
+            'jtur' AfterV 'ojta' R1 'ojte' R1 'ojti' R1 'ejtem' R1 'ejtet' R1 'ejtur' R1
+            'ojtem' R1 'ojtet' R1 'ojtur' R1 'uajta' R1 'uajte' R1 'uajti' R1
+            'uajtem' R1 'uajtet' R1 'uajtur' R1
+            // plurals of -ull nouns (artikujt)
+            'jt' AfterU
+                (delete)
+        )
+    )
+
+    // The longest ending of step2 in R1, if any, is removed.
+    define step2 as (
+        setlimit tomark p1 for ([substring]) among (
+            // a stem's own -a, left at the end once step1 has removed the
+            // ending after it (babain → baba → bab, vëllait → vella → vell);
+            // the article -a of molla is already removed by step1
+            'a'
+            // plural -e (male → mal) and stem vowel -ë, by now folded to e
+            // (mollë → molle → moll)
+            'e'
+            // plurals in -enj and -inj (lumenj → lum, ullinj → ull)
+            'enj' 'inj'
+                (delete)
+        )
+    )
+
+    // The longest ending of step3 in R1, if any, is removed.
+    define step3 as (
+        setlimit tomark p1 for ([substring]) among (
+            // derivation: nouns of action from verbs (përdorim, kultivimi → përdor, kultiv)
+            'im' (InR2 delete)
+        )
+    )
+
+    // The stem's end is rewritten, if that leaves it long enough. No string
+    // here ends in another, so the checks are in the actions.
+    define stem_end as (
+        [substring] among (
+            'k' (S2 <- 'q')
+            'j' (R1 delete)
+            'e' (R1 delete)
+            'er' (S2 <- 'r')
+            'ull' (S2 <- 'u')
+            'shm' (NotAfterAEOUY <- 'sh')
+            'odh' (<- 'edh')
+            'ytet' (S1 <- 'yt')
+            'itet' (S1 <- 'it')
+            'izem' (<- 'izm')
+        )
+    )
+)
+
+define stem as (
+    do prelude
+    exception or (
+        do mark_regions
+        backwards (
+            do step1
+            do step2
+            do step3
+            do stem_end
+        )
+    )
+)
