@@ -18,10 +18,9 @@ routines (
   back_stem front_stem ai_stem ei_stem ou_stem round_front_stem
   C2 C3 C4 n_buffer
   mark_dIr mark_ki
-  mark_dAn mark_dA mark_ylA mark_nIn mark_In mark_yA mark_A mark_nI mark_nCase
-  possessive_shape
-  mark_lArI mark_sI mark_I mark_lAr mark_vowel
-  stem_nominal restore_consonant protected_stem
+  possessive_shape n_before_d mark_n mark_s mark_lAr mark_vowel
+  stem_case stem_possessive stem_nominal
+  delete_vowel_ending restore_consonant protected_stem
   more_than_one_syllable_word mark_regions
 )
 
@@ -29,9 +28,7 @@ externals ( stem )
 
 integers ( p2 p3 p4 protect )
 
-booleans ( vowel_ending )
-
-groupings ( vowel back_vowel front_vowel ai_vowel ei_vowel ou_vowel round_front_vowel soft_vowel n_buffer_vowel )
+groupings ( vowel back_vowel front_vowel ai_vowel ei_vowel ou_vowel round_front_vowel soft_vowel n_buffer_vowel dot_above )
 
 stringescapes { }
 
@@ -74,9 +71,11 @@ define soft_vowel '{schwa}i{u"}'
 // Azerbaijani has hardly any words that begin with ı (işıq, ildırım and ilıq begin with i),
 // and of the rules that tell ı from i only vowel harmony can see an initial vowel, after a
 // stem of one syllable. An I later in a word in capitals (BAKI) is left as it comes.
+// Few words have the dot, so look for one before going through every i.
+define dot_above '{dot}'
 define prelude as (
   do ( ['{i}'] <- 'i' )
-  do repeat ( gopast 'i' try ([atleast 1 '{dot}'] delete ) )
+  do ( test gopast dot_above  repeat ( gopast 'i' try ([atleast 1 '{dot}'] delete ) ) )
 )
 
 define more_than_one_syllable_word as (
@@ -153,37 +152,41 @@ backwardmode (
     'ki'   (test 'd{schwa}')
   )
 
-  // The cases: the ablative (Bakıdan), the locative (Bakıda), ilə (ustayla, kreditlə), the
-  // genitive (ustanın, mühasibin), the dative (ustaya, mühasibə) and the accusative after a
-  // vowel (ustanı). After a consonant the accusative is a bare vowel, as the possessive is, and
-  // mark_I takes it: taken here, it would leave şöbəsi as şöbəs.
-  define mark_dAn as ( 'n' A 'd' C2 )
-  define mark_dA  as ( A 'd' C2 )
-  define mark_ylA as ( A 'l' (('y' test vowel C4) or (test non-vowel C4)) )
-  define mark_nIn as ( 'n' I 'n' test n_buffer C4 )
-  define mark_In  as ( 'n' I test non-vowel C4 )
-  define mark_yA  as ( A 'y' test vowel C3 )
-  define mark_A   as ( A test non-vowel C3 )
-  define mark_nI  as ( I 'n' test n_buffer C4 )
-
-  // A case after a possessive takes an n: şöbəsindən, şöbəsində, şöbəsinin, şöbəsinə,
-  // şöbəsini. Read wherever a possessive is left before it, however short: adının is adı +
-  // nın, though ad is too short to lose its possessive.
-  define mark_nCase as (
-    ('n'  (A 'nd') or (I 'n')) or
-    (A    'nd' or 'n') or
-    (I    'n')
-  )
   // -lArI, -sI and -I all end in a four-way vowel after a consonant.
   define possessive_shape as ( I non-vowel )
+
+  // After a possessive a case takes an n (şöbəsindən), however short the noun: adının is
+  // adı + nın.
+  define n_before_d as ( ('n' test possessive_shape) or C2 )
+  // The genitive and the accusative also take one after a noun's own vowel (ölkənin).
+  define mark_n as ( 'n' (test possessive_shape) or (test n_buffer C4) )
+
+  // The cases. Vowel harmony is the slow check, so read each final vowel once, then look at
+  // the letters before it. After a consonant the accusative is -I, like the possessive, so
+  // stem_possessive takes it: taken here, it would leave şöbəsi as şöbəs.
+  define stem_case as (
+    [ ( 'n' ( A 'd' n_before_d ] delete ) or         // ablative:   ölkədən, şöbəsindən
+            ( I ( mark_n ] delete ) or               // genitive:   ölkənin, şöbəsinin
+                ( C4 ] delete_vowel_ending ) ) ) or  //             şəhərin
+      ( A ( among (
+              'd' ( n_before_d )                     // locative:   ölkədə, şöbəsində
+              'l' ( ('y' test vowel C4) or           // ilə (with): ölkəylə
+                    (test non-vowel C4) )            //             şəhərlə
+              'n' ( test possessive_shape )          // dative:     şöbəsinə
+              'y' ( test vowel C3 )                  //             ölkəyə
+            ) ] delete ) or
+          ( C3 ] delete_vowel_ending ) ) or          //             şəhərə
+      ( I mark_n ] delete )                          // accusative: ölkəni, şöbəsini
+  )
 
   // The possessive: -lArI, the plural's (mühasibləri), and -(s)I, the third person's
   // (köməkçisi, mühasibi). Not the first and second persons' -(I)m, -(I)n, -(I)mIz, -(I)nIz:
   // they end müəllim, həkim, maşın and qadın.
-  define mark_lArI as ( I 'r' A 'l' C2 )
   // The s of -şünas is its own: musiqişünası is musiqişünas + ı.
-  define mark_sI   as ( I 's' C3 test vowel not test ('{sc}{u"}na') )
-  define mark_I    as ( I test non-vowel C3 )
+  define mark_s as ( 's' C3 test vowel not test ('{sc}{u"}na') )
+  define stem_possessive as (
+    [ I ( mark_lAr or mark_s ] delete ) or ( C3 ] delete_vowel_ending )
+  )
 
   // The plural.
   define mark_lAr as ( 'r' A 'l' C2 )
@@ -194,32 +197,22 @@ backwardmode (
   // with the one before it, it is no ending and stays: media, kafedra, fizika.
   define mark_vowel as ( (A or I) test non-vowel C3 )
 
-  // Each ending taken says whether it began with a vowel; the innermost one decides whether
-  // a y or ğ before it was a k or q.
   define stem_nominal as (
-    do ( [mark_dIr] delete unset vowel_ending )
-    do ( [mark_ki] delete unset vowel_ending )
-    do (
-      ( [mark_nCase] test possessive_shape delete unset vowel_ending )
-      or
-      ( [mark_dAn or mark_dA or mark_ylA or mark_nIn or mark_yA or mark_nI] delete unset vowel_ending )
-      or
-      ( [mark_In or mark_A] delete set vowel_ending )
-    )
-    do (
-      ( [mark_lArI or mark_sI] delete unset vowel_ending )
-      or
-      ( [mark_I] delete set vowel_ending )
-    )
-    do ( [mark_lAr] delete unset vowel_ending )
-    do ( [mark_vowel] delete unset vowel_ending )
+    do ( [mark_dIr] delete )
+    do ( [mark_ki] delete )
+    do stem_case
+    do stem_possessive
+    do ( [mark_lAr] delete )
+    do ( [mark_vowel] delete )
   )
+
+  // Delete an ending that starts with a vowel. It has to follow a consonant.
+  define delete_vowel_ending as ( test non-vowel delete do restore_consonant )
 
   // A k or q at the end of a word of two syllables or more is written y or ğ before a vowel:
   // dəstək, dəstəyi; avadanlıq, avadanlığı. Not after one syllable (dağ, bəy), and not after
   // e (lisey).
   define restore_consonant as (
-    vowel_ending
     [substring] $protect <= cursor test (gopast vowel gopast vowel) among (
       '{g~}' (<- 'q')
       'y'    (test soft_vowel <- 'k')
@@ -229,11 +222,7 @@ backwardmode (
 
 define stem as (
   do prelude
-  unset vowel_ending
   more_than_one_syllable_word
   do mark_regions
-  backwards (
-    do stem_nominal
-    do restore_consonant
-  )
+  backwards stem_nominal
 )
