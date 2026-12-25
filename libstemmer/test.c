@@ -14,12 +14,12 @@ int main () {
     const char ** list = sb_stemmer_list();
     if (*list == 0) error("TEST FAIL: empty list of stemmers");
 
-    s = sb_stemmer_new("e");
+    s = sb_stemmer_new("e", "UTF_8");
     if (s != 0) error("TEST FAIL: non zero return for unrecognised language");
-    s = sb_stemmer_new("english");
+    s = sb_stemmer_new("english", "UTF_8");
     if (s == 0) error("TEST FAIL: zero return for recognised language");
     sb_stemmer_delete(s);
-    s = sb_stemmer_new("en");
+    s = sb_stemmer_new("en", "UTF_8");
     if (s == 0) error("TEST FAIL: zero return for recognised language");
     unstemmed = "recognised";
     stemmed = sb_stemmer_stem(s, unstemmed, 10);
