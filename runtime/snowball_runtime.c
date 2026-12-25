@@ -100,7 +100,16 @@ extern int skip_b_utf8(const symbol * p, int c, int limit, int n) {
 
 /* Code for character groupings: utf8 cases */
 
-static int get_utf8(const symbol * p, int c, int l, int * slot) {
+/* GCC only inlines these two at -O2 if we ask (checked with 4.8 to 16), and
+ * C90 has no `inline`.
+ */
+#ifdef __GNUC__
+# define SNOWBALL_INLINE __inline__
+#else
+# define SNOWBALL_INLINE
+#endif
+
+static SNOWBALL_INLINE int get_utf8(const symbol * p, int c, int l, int * slot) {
     int b0, b1, b2;
     if (c >= l) return 0;
     b0 = p[c++];
@@ -122,7 +131,7 @@ static int get_utf8(const symbol * p, int c, int l, int * slot) {
     return 4;
 }
 
-static int get_b_utf8(const symbol * p, int c, int lb, int * slot) {
+static SNOWBALL_INLINE int get_b_utf8(const symbol * p, int c, int lb, int * slot) {
     int a, b;
     if (c <= lb) return 0;
     b = p[--c];
