@@ -14,7 +14,7 @@
 
 routines (
   prelude
-  A I
+  A I A_or_I
   back_stem front_stem ai_stem ei_stem ou_stem round_front_stem
   C2 C3 C4 n_buffer
   mark_dIr mark_ki
@@ -143,6 +143,21 @@ backwardmode (
     'u'    (ou_stem)
     '{u"}' (round_front_stem)
   )
+  // This is equivalent to `A or I` but more efficient.  In theory the
+  // Snowball compiler could merge `among (...) or among (...)` into one
+  // `among` when there's no problematic overlap in the cases, but we also
+  // don't currently inline routines which consist of a single `among` unless
+  // the routine is only called once, so the analyser will only see
+  // `A or I`.
+  define A_or_I as among (
+    'a'       (back_stem)
+    '{schwa}' (front_stem)
+
+    '{i}'  (ai_stem)
+    'i'    (ei_stem)
+    'u'    (ou_stem)
+    '{u"}' (round_front_stem)
+  )
 
   // -dIr, the predicative: mühasibdir.
   define mark_dIr as ( 'r' I 'd' C2 )
@@ -192,7 +207,7 @@ backwardmode (
   // possessive's and the accusative's -I -- cannot be told from: sürücü is sürüc as sürücüsü,
   // sürücülər and sürücüyə are, so that all four are one stem. Where its vowel does not agree
   // with the one before it, it is no ending and stays: media, kafedra, fizika.
-  define mark_vowel as ( (A or I) test non-vowel C3 )
+  define mark_vowel as ( A_or_I test non-vowel C3 )
 
   // Each ending taken says whether it began with a vowel; the innermost one decides whether
   // a y or ğ before it was a k or q.
