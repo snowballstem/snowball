@@ -37,7 +37,7 @@ static void write_literal_string(struct generator * g, const symbol * p) {
     write_char(g, '"');
     while (i < SIZE(p)) {
         int ch;
-        i += get_utf8(p + i, &ch);
+        i += get_utf8(p, i, &ch);
         // Write out ASCII and lower Unicode printables as literal characters.
         // Use escapes for anything over 0x590 as a crude way to avoid LTR
         // characters affecting the rendering of source character order in

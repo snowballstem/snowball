@@ -59,10 +59,8 @@ private
    --  A modular value is used because shift and logical arithmetic is necessary.
    type Utf8_Type is mod 2**32;
 
-   --  Index of the Grouping_Array.  The index comes from the 32-bit character value
-   --  minus a starting offset.  We don't expect large tables and we check against
-   --  a maximum value.
-   subtype Grouping_Index is Utf8_Type range 0 .. 16384;
+   --  The index is the Unicode character value minus the first value in the group.
+   subtype Grouping_Index is Utf8_Type range 0 .. 16#10FFFF#;
 
    type Grouping_Array is array (Grouping_Index range <>) of Boolean with Pack;
 

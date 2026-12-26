@@ -2403,16 +2403,13 @@ static int build_among_table_(struct generator * g, struct among * x,
         } else {
             x->table[off++] = max | (min << 8);
         }
-        x->table[off++] = build_among_table_(g, x,
-                                             lo, lo1,
-                                             xfix_len + 1,
-                                             forwards,
-                                             exact ? exact : longest_sub);
-        x->table[off++] = build_among_table_(g, x,
-                                             hi0, hi,
-                                             xfix_len + 1,
-                                             forwards,
-                                             exact ? exact : longest_sub);
+        // Recursion can reallocate x->table.
+        int r = build_among_table_(g, x, lo, lo1, xfix_len + 1, forwards,
+                                   exact ? exact : longest_sub);
+        x->table[off++] = r;
+        r = build_among_table_(g, x, hi0, hi, xfix_len + 1, forwards,
+                               exact ? exact : longest_sub);
+        x->table[off++] = r;
     } else {
         // Do an N-way dispatch on the next code-unit:
         //
